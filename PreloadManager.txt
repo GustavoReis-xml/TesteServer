@@ -1,0 +1,608 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Token: 0x0200002F RID: 47
+public class PreLoadManager : MonoBehaviour
+{
+	// Token: 0x060000F4 RID: 244 RVA: 0x0000227A File Offset: 0x0000047A
+	private void Start()
+	{
+	}
+
+	// Token: 0x060000F5 RID: 245 RVA: 0x000029CF File Offset: 0x00000BCF
+	public void RemoveDown(string url)
+	{
+		PreLoadManager.nofiledown.Add(url);
+	}
+
+	// Token: 0x060000F6 RID: 246 RVA: 0x0002AB9C File Offset: 0x00028D9C
+	private void Update()
+	{
+		if (((this.wPreLoad != null && !this.wPreLoad.isDone) || this.IsDownUI) && MainUICon.inst != null)
+		{
+			this.m_nEndTick = Environment.TickCount;
+			this.nTime = this.m_nEndTick - this.m_nStartTick;
+			if (this.nTime != 0)
+			{
+				int num = Environment.TickCount - this.m_nTickTime;
+				if (this.IsDownUI)
+				{
+					if (this.nfpre == 0f)
+					{
+						this.nfpre = (float)this.DownloadedByte * this.ResManager.wwwp(this.sUIname) / (float)this.nTime * 1024f;
+						this.m_nTickTime = Environment.TickCount;
+					}
+					else if (num / 2500 > 1)
+					{
+						this.m_nTickTime = Environment.TickCount;
+						this.nfpre = (float)this.DownloadedByte * this.ResManager.wwwp(this.sUIname) / (float)this.nTime * 1024f;
+					}
+					if (this.DelHouZhui(this.ResManager.wwwpurl(this.sUIname)) != string.Empty)
+					{
+						MainUICon.inst.UpdownLoadSdPr((float)(this.m_nNowPre + this.DownloadedByte), (float)this.m_nMaxPre, this.nfpre, string.Empty, this.isShowPro);
+					}
+				}
+				else
+				{
+					if (this.nfpre == 0f)
+					{
+						this.m_nTickTime = Environment.TickCount;
+						this.nfpre = (float)this.DownloadedByte * this.wPreLoad.progress / (float)this.nTime * 1024f;
+					}
+					else if (num / 2500 > 1)
+					{
+						this.m_nTickTime = Environment.TickCount;
+						this.nfpre = (float)this.DownloadedByte * this.wPreLoad.progress / (float)this.nTime * 1024f;
+					}
+					MainUICon.inst.UpdownLoadSdPr((float)this.m_nNowPre + (float)this.DownloadedByte * this.wPreLoad.progress, (float)this.m_nMaxPre, this.nfpre, string.Empty, true);
+				}
+			}
+		}
+	}
+
+	// Token: 0x060000F7 RID: 247 RVA: 0x0002ADCC File Offset: 0x00028FCC
+	private string DelHouZhui(string sName)
+	{
+		string result = string.Empty;
+		int num = sName.IndexOf(".");
+		if (num != -1)
+		{
+			result = sName.Substring(0, num);
+		}
+		return result;
+	}
+
+	// Token: 0x060000F8 RID: 248 RVA: 0x000029DC File Offset: 0x00000BDC
+	public void InitPreLoad()
+	{
+		fGameManager.IsModelDownOK = WebParam.client_resurl_force_local;
+		if (!WebParam.client_resurl_force_local)
+		{
+			base.InvokeRepeating("StartPreLoad", 5f, 2f);
+		}
+	}
+
+	// Token: 0x060000F9 RID: 249 RVA: 0x0002ADFC File Offset: 0x00028FFC
+	private void PreMaxPre()
+	{
+		PreloadData preloadData = new PreloadData();
+		for (int i = 0; i < fGameManager.mloadConfig.AllProLodaList.Count; i++)
+		{
+			preloadData = fGameManager.mloadConfig.AllProLodaList[i];
+			if (!string.IsNullOrEmpty(preloadData.sName))
+			{
+				this.m_nMaxPre += preloadData.nPre;
+			}
+		}
+	}
+
+	// Token: 0x060000FA RID: 250 RVA: 0x0002AE68 File Offset: 0x00029068
+	public void StartPreLoad()
+	{
+		if (WebParam.client_resurl_force_local)
+		{
+			return;
+		}
+		if (PlayerDataManager.getInstance().HUserData.m_nLevel < 5)
+		{
+			return;
+		}
+		if (fGameManager.m_nPreLoadOff)
+		{
+			return;
+		}
+		if (this.IsDown)
+		{
+			if (this.sNowPreNum != this.m_nPreloadNum)
+			{
+				this.sNowPreNum = this.m_nPreloadNum;
+			}
+			else
+			{
+				this.nIsReDown++;
+			}
+			if (this.nIsReDown > 15 && this.wPreLoad != null)
+			{
+				PreloadData preloadData = new PreloadData();
+				preloadData = fGameManager.mloadConfig.AllProLodaList[this.m_nPreloadNum];
+				Debug.Log("预加载 15次后 没下载成功的资源~~~~+" + preloadData.sName);
+				this.m_nPreloadNum++;
+				this.nIsReDown = 0;
+				this.IsDown = false;
+				this.wPreLoad.Dispose();
+				this.wPreLoad = null;
+			}
+			return;
+		}
+		string text = string.Empty;
+		string text2 = string.Empty;
+		string url = string.Empty;
+		if (this.wPreLoad != null && !this.wPreLoad.isDone)
+		{
+			Debug.Log("StartPreLoad ---5");
+			return;
+		}
+		if (this.SpecialList.Count > 0)
+		{
+			text = (string)this.SpecialList[0];
+			text2 = text;
+			url = text2;
+			if (this.ResIsLoad(url))
+			{
+				MatchManager.GetInstance().OnCheckModel((string)this.SpecialList[0]);
+				this.SpecialList.RemoveAt(0);
+				this.StartPreLoad();
+			}
+		}
+		else if (this.m_nPreloadNum < fGameManager.mloadConfig.AllProLodaList.Count)
+		{
+			if (this.m_nMaxPre <= 0)
+			{
+				this.PreMaxPre();
+			}
+			PreloadData preloadData2 = new PreloadData();
+			preloadData2 = fGameManager.mloadConfig.AllProLodaList[this.m_nPreloadNum];
+			if (string.IsNullOrEmpty(preloadData2.sName))
+			{
+				this.m_nPreloadNum++;
+				this.StartPreLoad();
+				return;
+			}
+			if (preloadData2 != null)
+			{
+				text = SysConfig.StreamURL + "/" + preloadData2.sName;
+				url = preloadData2.sName;
+			}
+			if (this.ResIsLoad(url))
+			{
+				this.m_nMaxPre -= preloadData2.nPre;
+				this.m_nPreloadNum++;
+				this.StartPreLoad();
+			}
+			else
+			{
+				if (preloadData2.nType == 1)
+				{
+					this.ResManager = GameRoot.mUIAssetManager;
+				}
+				if (preloadData2.nType == 2)
+				{
+					this.ResManager = GameRoot.mMapSceneManager;
+				}
+				if (preloadData2.nType == 3)
+				{
+					this.ResManager = GameRoot.mHeroAniManager;
+				}
+				if (preloadData2.nType == 4)
+				{
+					this.ResManager = GameRoot.mEffectResManager;
+				}
+				if (preloadData2.nType == 5)
+				{
+					this.ResManager = GameRoot.mSoundResManager;
+				}
+				if (preloadData2.nType == 6)
+				{
+					this.ResManager = GameRoot.mGlobalAssetManager;
+				}
+				this.IsDown = true;
+				this.IsDownUI = true;
+				this.DownloadedByte = preloadData2.nPre;
+				this.sUIname = url;
+				this.m_nStartTick = Environment.TickCount;
+				GameRoot.LoadAsset(url, new fResourceManager.DownFinishDelegate(this.GetUiOK), preloadData2);
+				int num = 0;
+				if (Application.platform == RuntimePlatform.WindowsPlayer)
+				{
+					if (this.m_nPreloadNum > 1)
+					{
+						this.isShowPro = Caching.IsVersionCached(this.sUIname, int.Parse(SysConfig.GetFileVersion(this.sUIname)));
+					}
+					else
+					{
+						this.isShowPro = true;
+					}
+					if (num == 0 && !this.isShowPro)
+					{
+						this.isShowPro = Caching.IsVersionCached(this.sUIname, int.Parse(SysConfig.GetFileVersion(this.sUIname)));
+						num++;
+					}
+					if (num == 1 && !this.isShowPro)
+					{
+						this.isShowPro = Caching.IsVersionCached(this.sUIname, int.Parse(SysConfig.GetFileVersion(this.sUIname)));
+						num++;
+					}
+				}
+			}
+		}
+		else
+		{
+			if (!fGameManager.IsPreDownOK && MainUICon.inst != null)
+			{
+				MainUICon.inst.SetPreShow(false);
+			}
+			fGameManager.IsPreDownOK = true;
+			base.CancelInvoke("StartPreLoad");
+			if (MainUICon.inst != null)
+			{
+				MainUICon.inst.UpdownLoadSdPr(1f, 1f, 0f, string.Empty, true);
+			}
+			if (this.wPreLoad != null)
+			{
+				this.IsDown = false;
+				this.wPreLoad.Dispose();
+				this.wPreLoad = null;
+			}
+		}
+	}
+
+	// Token: 0x060000FB RID: 251 RVA: 0x0002B2DC File Offset: 0x000294DC
+	public void GetUiOK(WWW www, object customParam)
+	{
+		if (www == null || www.error != null)
+		{
+			Debug.LogError("资源问题4");
+			return;
+		}
+		PreloadData preloadData = new PreloadData();
+		preloadData = (PreloadData)customParam;
+		this.m_nNowPre += preloadData.nPre;
+		if (preloadData.nAssindex >= preloadData.nAssNum && preloadData.nType == 3)
+		{
+			fGameManager.IsModelDownOK = true;
+		}
+		this.m_nPreloadNum++;
+		this.IsDown = false;
+		this.IsDownUI = false;
+		this.sUIname = string.Empty;
+		this.StartPreLoad();
+	}
+
+	// Token: 0x060000FC RID: 252 RVA: 0x00002A07 File Offset: 0x00000C07
+	public void StopPreLoad()
+	{
+		if (this.wPreLoad != null)
+		{
+			this.IsDown = false;
+			this.m_sNowDownAss = string.Empty;
+			this.wPreLoad.Dispose();
+			this.wPreLoad = null;
+		}
+	}
+
+	// Token: 0x060000FD RID: 253 RVA: 0x00002A38 File Offset: 0x00000C38
+	public void OnCheckPreLoad(string sUrl)
+	{
+		if (this.m_sNowDownAss == sUrl)
+		{
+			this.wPreLoad.Dispose();
+			this.StopPreLoad();
+		}
+	}
+
+	// Token: 0x060000FE RID: 254 RVA: 0x0002B378 File Offset: 0x00029578
+	public string GetResPath(int nType)
+	{
+		string result = string.Empty;
+		switch (nType)
+		{
+		case 1:
+			result = "UI/";
+			break;
+		case 2:
+			result = "scene/";
+			break;
+		case 3:
+			result = "HeroAnimator/";
+			break;
+		case 4:
+			result = "EffectRes/";
+			break;
+		case 5:
+			result = "SoundRes/";
+			break;
+		}
+		return result;
+	}
+
+	// Token: 0x060000FF RID: 255 RVA: 0x00002A5C File Offset: 0x00000C5C
+	public void SpecialLoad(int nType, string sResName)
+	{
+		sResName = this.GetResPath(nType) + sResName;
+		this.SpecialList.Add(sResName);
+		this.StartPreLoad();
+	}
+
+	// Token: 0x06000100 RID: 256 RVA: 0x0002B3E4 File Offset: 0x000295E4
+	public void SetResWWW(string url, WWW www)
+	{
+		if (www == null || www.error != null)
+		{
+			Debug.LogError("资源问题5");
+			return;
+		}
+		if (url.StartsWith("/"))
+		{
+			url = url.Substring(1, url.Length - 2);
+		}
+		string[] array = url.Split(new char[]
+		{
+			'/'
+		});
+		string text = url;
+		int num = text.IndexOf("/");
+		if (num > 0)
+		{
+			text = text.Substring(0, num);
+			if (text == "file:")
+			{
+				Debug.LogError(string.Format("GetResWWW请传入相对路径{0}", url));
+				return;
+			}
+			if (text != null)
+			{
+				if (text == "UI")
+				{
+					GameRoot.mUIAssetManager.AddDic(array[1], www);
+					return;
+				}
+				if (text == "scene")
+				{
+					GameRoot.mMapSceneManager.AddDic(array[1], www);
+					return;
+				}
+				if (text == "HeroAnimator")
+				{
+					GameRoot.mHeroAniManager.AddDic(array[1], www);
+					return;
+				}
+				if (text == "EffectRes")
+				{
+					GameRoot.mEffectResManager.AddDic(array[1], www);
+					return;
+				}
+				if (text == "SoundRes")
+				{
+					GameRoot.mSoundResManager.AddDic(array[1], www);
+					return;
+				}
+			}
+			GameRoot.mGlobalAssetManager.AddDic(url, www);
+		}
+	}
+
+	// Token: 0x06000101 RID: 257 RVA: 0x0002B54C File Offset: 0x0002974C
+	public bool ResIsLoad(string url)
+	{
+		if (url.StartsWith("/"))
+		{
+			url = url.Substring(1, url.Length - 2);
+		}
+		string[] array = url.Split(new char[]
+		{
+			'/'
+		});
+		string text = url;
+		int num = text.IndexOf("/");
+		if (num > 0)
+		{
+			text = text.Substring(0, num);
+			if (text != null)
+			{
+				if (text == "UI")
+				{
+					return GameRoot.mUIAssetManager.GetContainsKey(array[1]);
+				}
+				if (text == "scene")
+				{
+					return GameRoot.mMapSceneManager.GetContainsKey(array[1]);
+				}
+				if (text == "HeroAnimator")
+				{
+					return GameRoot.mHeroAniManager.GetContainsKey(array[1]);
+				}
+				if (text == "EffectRes")
+				{
+					return GameRoot.mEffectResManager.GetContainsKey(array[1]);
+				}
+				if (text == "SoundRes")
+				{
+					return GameRoot.mSoundResManager.GetContainsKey(array[1]);
+				}
+			}
+			return GameRoot.mGlobalAssetManager.GetContainsKey(url);
+		}
+		return false;
+	}
+
+	// Token: 0x06000102 RID: 258 RVA: 0x0002B658 File Offset: 0x00029858
+	public WWW GetResWWW(string url)
+	{
+		if (url.StartsWith("/"))
+		{
+			url = url.Substring(1, url.Length - 2);
+		}
+		string[] array = url.Split(new char[]
+		{
+			'/'
+		});
+		string text = url;
+		int num = text.IndexOf("/");
+		if (num > 0)
+		{
+			text = text.Substring(0, num);
+			if (text != null)
+			{
+				if (text == "UI")
+				{
+					return GameRoot.mUIAssetManager.GetResWWW(array[1]);
+				}
+				if (text == "scene")
+				{
+					return GameRoot.mMapSceneManager.GetResWWW(array[1]);
+				}
+				if (text == "HeroAnimator")
+				{
+					return GameRoot.mHeroAniManager.GetResWWW(array[1]);
+				}
+				if (text == "EffectRes")
+				{
+					return GameRoot.mEffectResManager.GetResWWW(array[1]);
+				}
+				if (text == "SoundRes")
+				{
+					return GameRoot.mSoundResManager.GetResWWW(array[1]);
+				}
+			}
+			return GameRoot.mGlobalAssetManager.GetResWWW(url);
+		}
+		return null;
+	}
+
+	// Token: 0x06000103 RID: 259 RVA: 0x0002B764 File Offset: 0x00029964
+	private string[] GetAssetBundle(string url)
+	{
+		string[] result = null;
+		if (url.StartsWith("/"))
+		{
+			url = url.Substring(1, url.Length - 2);
+		}
+		string text = url;
+		int num = text.IndexOf("/");
+		if (num > 0)
+		{
+			text = text.Substring(0, num);
+			if (text != null)
+			{
+				if (text == "HeroAnimator")
+				{
+					url = url.Substring(num + 1, url.Length - num - 1);
+					return GameRoot.mHeroAniManager.m_AssetBundleManifest.GetAllDependencies(url);
+				}
+				if (text == "EffectRes")
+				{
+					url = url.Substring(num + 1, url.Length - num - 1);
+					return GameRoot.mEffectResManager.m_AssetBundleManifest.GetAllDependencies(url);
+				}
+				if (text == "SoundRes")
+				{
+					url = url.Substring(num + 1, url.Length - num - 1);
+					return GameRoot.mSoundResManager.m_AssetBundleManifest.GetAllDependencies(url);
+				}
+			}
+			return result;
+		}
+		return result;
+	}
+
+	// Token: 0x06000104 RID: 260 RVA: 0x0002B874 File Offset: 0x00029A74
+	public void WritePreLog()
+	{
+		string value = string.Empty;
+		value = string.Concat(new object[]
+		{
+			PlayerDataManager.getInstance().HUserData.m_sName,
+			":",
+			fGameManager.IsModelDownOK,
+			":",
+			this.m_nPreloadNum
+		});
+		ArrayList arrayList = new ArrayList();
+		arrayList.Add("500");
+		arrayList.Add(value);
+		arrayList.Add(DateTime.Now.ToString());
+		arrayList.Add(SysConfig.g_client);
+		string value2 = string.Empty;
+		if (fGameManager.Heroplayer != null)
+		{
+			value2 = string.Format("now:{0},in:{1},load:{2}", Fun.GetServerDate(), fGameManager.Heroplayer.initCameraTime, CReadModel.Instance.lastLoadModelTime.ToString("F1"));
+		}
+		arrayList.Add(value2);
+		fGameManager.LobbyPlayer.SendMsgToHallServer(2110, arrayList);
+	}
+
+	// Token: 0x0400010D RID: 269
+	public static List<string> nofiledown = new List<string>();
+
+	// Token: 0x0400010E RID: 270
+	public int m_nPreloadNum;
+
+	// Token: 0x0400010F RID: 271
+	private WWW wPreLoad;
+
+	// Token: 0x04000110 RID: 272
+	private bool nIsPreLoad;
+
+	// Token: 0x04000111 RID: 273
+	private int DownloadedByte;
+
+	// Token: 0x04000112 RID: 274
+	public int m_nStartTick;
+
+	// Token: 0x04000113 RID: 275
+	public int m_nEndTick;
+
+	// Token: 0x04000114 RID: 276
+	private ArrayList SpecialList = new ArrayList();
+
+	// Token: 0x04000115 RID: 277
+	private string m_sNowDownAss = string.Empty;
+
+	// Token: 0x04000116 RID: 278
+	private int m_nNowPre;
+
+	// Token: 0x04000117 RID: 279
+	private int m_nMaxPre;
+
+	// Token: 0x04000118 RID: 280
+	private int nTime;
+
+	// Token: 0x04000119 RID: 281
+	private bool IsDown;
+
+	// Token: 0x0400011A RID: 282
+	private int nIsReDown;
+
+	// Token: 0x0400011B RID: 283
+	private int sNowPreNum;
+
+	// Token: 0x0400011C RID: 284
+	private bool IsDownUI;
+
+	// Token: 0x0400011D RID: 285
+	private string sUIname = string.Empty;
+
+	// Token: 0x0400011E RID: 286
+	private float nfpre;
+
+	// Token: 0x0400011F RID: 287
+	private int m_nTickTime;
+
+	// Token: 0x04000120 RID: 288
+	private fResourceManager ResManager;
+
+	// Token: 0x04000121 RID: 289
+	private bool isShowPro;
+}

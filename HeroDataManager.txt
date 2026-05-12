@@ -1,0 +1,2144 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Token: 0x02000287 RID: 647
+public class HeroDataManager
+{
+	// Token: 0x0600113C RID: 4412 RVA: 0x0000AD83 File Offset: 0x00008F83
+	public static HeroDataManager GetInstance()
+	{
+		if (HeroDataManager.instance == null)
+		{
+			HeroDataManager.instance = new HeroDataManager();
+		}
+		return HeroDataManager.instance;
+	}
+
+	// Token: 0x0600113D RID: 4413 RVA: 0x00074FF4 File Offset: 0x000731F4
+	public void OnHeroDataMsg(ArrayList szNetMsg)
+	{
+		int num = (int)szNetMsg[0];
+		switch (num)
+		{
+		case 12001:
+			this.SetOpenHeroData((ArrayList)szNetMsg[1]);
+			break;
+		case 12002:
+			this.InitOpenHeroData((ArrayList)szNetMsg[1]);
+			break;
+		default:
+			switch (num)
+			{
+			case 11001:
+				this.InitPlayerFace((ArrayList)szNetMsg[1]);
+				break;
+			case 11002:
+				this.OpenPlayerFace((ArrayList)szNetMsg[1]);
+				break;
+			case 11003:
+				this.SetPlayerFace((ArrayList)szNetMsg[1]);
+				break;
+			case 11008:
+				this.InitPlayerPaint((ArrayList)szNetMsg[1]);
+				break;
+			case 11009:
+				this.OpenPlayerPaint((ArrayList)szNetMsg[1]);
+				break;
+			case 11011:
+				this.OnGiftOpenPaint((ArrayList)szNetMsg[1]);
+				break;
+			case 11012:
+				this.OnGiftOpenPaintBack((ArrayList)szNetMsg[1]);
+				break;
+			case 11013:
+				this.OnGiftOpenFace((ArrayList)szNetMsg[1]);
+				break;
+			case 11014:
+				this.OnGiftOpenFaceBack((ArrayList)szNetMsg[1]);
+				break;
+			}
+			break;
+		case 12005:
+			this.OneHeroLvlUp((ArrayList)szNetMsg[1]);
+			break;
+		case 12006:
+			this.UpdateOneHero((ArrayList)szNetMsg[1]);
+			break;
+		case 12008:
+			this.HeroUnLockOpen((ArrayList)szNetMsg[1]);
+			break;
+		case 12009:
+			this.OnChangeUseOk((ArrayList)szNetMsg[1]);
+			break;
+		case 12010:
+			this.HeroLvlUpAwardTip((ArrayList)szNetMsg[1]);
+			break;
+		case 12011:
+			this.UpdateEquipChip((ArrayList)szNetMsg[1]);
+			break;
+		case 12012:
+			break;
+		case 12013:
+			break;
+		case 12014:
+			break;
+		case 12016:
+			this.OnGiftOpen((ArrayList)szNetMsg[1]);
+			break;
+		case 12017:
+			this.OnGiftOpenBack((ArrayList)szNetMsg[1]);
+			break;
+		case 12018:
+			this.OnSelectHeroUILockEnd((ArrayList)szNetMsg[1]);
+			break;
+		case 12020:
+			this.InitHeroParts((ArrayList)szNetMsg[1]);
+			break;
+		case 12021:
+			this.HeroPartsLvlUp((ArrayList)szNetMsg[1]);
+			break;
+		case 12023:
+			this.HeroPartsRemove((ArrayList)szNetMsg[1]);
+			break;
+		case 12024:
+			this.HeroPartsOpen((ArrayList)szNetMsg[1]);
+			break;
+		}
+	}
+
+	// Token: 0x0600113E RID: 4414 RVA: 0x00075300 File Offset: 0x00073500
+	private void HeroLvlUpAwardTip(ArrayList szMsg)
+	{
+		int key = (int)szMsg[0];
+		int num = (int)szMsg[1];
+		int ntype = (int)szMsg[2];
+		int nvalue = (int)szMsg[3];
+		int num2 = (int)szMsg[4];
+		if (num2 > 0)
+		{
+			HeroAwardData heroAwardData = fGameManager.mloadConfig.AllHeroAward[key];
+			ChatManager.GetInstance().OnSendSystemMsg(Language.GetLang(39535, new object[]
+			{
+				heroAwardData.GetDesc(ntype, nvalue),
+				num2
+			}), ChatColor.system, "system");
+		}
+		else
+		{
+			TipManager.GetInstance().ShowRewardTip(1, szMsg, null, null);
+		}
+	}
+
+	// Token: 0x0600113F RID: 4415 RVA: 0x000753B8 File Offset: 0x000735B8
+	private void OnChangeUseOk(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		int nHeroId = (int)szMsg[1];
+		int num2 = (int)szMsg[2];
+		if (num == 1 && num2 == 1 && HeroInfoUICon.inst != null && HeroInfoUICon.inst.visible)
+		{
+			HeroInfoUICon.inst.OnChangeSkinOk(nHeroId);
+		}
+	}
+
+	// Token: 0x06001140 RID: 4416 RVA: 0x00075424 File Offset: 0x00073624
+	private void UpdateEquipChip(ArrayList arr)
+	{
+		PlayerDataManager.getInstance().playerdet.heroSkinChip = (int)arr[3];
+		PlayerDataManager.getInstance().playerdet.heroEmotChip = (int)arr[4];
+		if (HeroInfoUICon.inst != null && HeroInfoUICon.inst.visible)
+		{
+			HeroInfoUICon.inst.SetUnlockInfo();
+		}
+	}
+
+	// Token: 0x06001141 RID: 4417 RVA: 0x00075490 File Offset: 0x00073690
+	public void SendHeroDataMsgToServer(int nNetID, ArrayList arr)
+	{
+		fGameManager.SendMsgToHallServer(1306, new ArrayList
+		{
+			nNetID,
+			arr
+		});
+	}
+
+	// Token: 0x06001142 RID: 4418 RVA: 0x000754C4 File Offset: 0x000736C4
+	public void SetOpenHeroData(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		this.UpdateOneHero(szMsg);
+		if (szMsg[2].ToString() != "gift")
+		{
+			TipManager.GetInstance().ShowRewardTip(3, new ArrayList
+			{
+				num
+			}, null, null);
+		}
+	}
+
+	// Token: 0x06001143 RID: 4419 RVA: 0x00075524 File Offset: 0x00073724
+	public void OnSelectHeroUILockEnd(ArrayList szMsg)
+	{
+		int nSeletHero = (int)szMsg[0];
+		if (SelectHeroUICon.inst != null && SelectHeroUICon.inst.visible)
+		{
+			SelectHeroUICon.inst.OnHeroLockOver(nSeletHero, 1);
+			SelectHeroUICon.inst.CloseLuckHeroWin();
+		}
+	}
+
+	// Token: 0x06001144 RID: 4420 RVA: 0x00075574 File Offset: 0x00073774
+	public void InitOpenHeroData(ArrayList szData)
+	{
+		for (int i = 0; i < szData.Count; i += 2)
+		{
+			int num = (int)szData[i];
+			if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(num))
+			{
+				OpenHeroData openHeroData;
+				if (this.allOpenHero.ContainsKey(num))
+				{
+					openHeroData = this.allOpenHero[num];
+				}
+				else
+				{
+					openHeroData = new OpenHeroData(num);
+					this.allOpenHero.Add(openHeroData.nHeroId, openHeroData);
+				}
+				openHeroData.SetData((ArrayList)szData[i + 1]);
+			}
+		}
+		if (HeroInfoUICon.inst != null && HeroInfoUICon.inst.visible)
+		{
+			HeroInfoUICon.inst.InitHeroData();
+			HeroInfoUICon.inst.RefreshSlcHeroInfo();
+		}
+		if (MainUICon.inst != null && MainUICon.inst.visible)
+		{
+			MainUICon.inst.SetHeroNewState();
+		}
+	}
+
+	// Token: 0x06001145 RID: 4421 RVA: 0x0007566C File Offset: 0x0007386C
+	public void UpdateOneHero(ArrayList szData)
+	{
+		int num = (int)szData[0];
+		ArrayList data = (ArrayList)szData[1];
+		if (this.allOpenHero.ContainsKey(num))
+		{
+			this.allOpenHero[num].SetData(data);
+		}
+		if (HeroInfoUICon.inst != null && HeroInfoUICon.inst.visible)
+		{
+			HeroInfoUICon.inst.SetOneHeroGrid(num);
+			HeroInfoUICon.inst.SetUnlockTgNewState(num);
+			HeroInfoUICon.inst.OnClickUnlock(1);
+		}
+		if (MainUICon.inst != null)
+		{
+			MainUICon.inst.SetHeroNewState();
+		}
+	}
+
+	// Token: 0x06001146 RID: 4422 RVA: 0x00075710 File Offset: 0x00073910
+	public bool IsAwarded(int heroid, int nlvl)
+	{
+		bool result = false;
+		OpenHeroData openHeroData = this.GetOpenHeroData(heroid);
+		if (openHeroData != null && openHeroData.szAward.IndexOf(nlvl) != -1)
+		{
+			result = true;
+		}
+		return result;
+	}
+
+	// Token: 0x06001147 RID: 4423 RVA: 0x00075748 File Offset: 0x00073948
+	public OpenHeroData GetOneHeroData(int nHeroId)
+	{
+		OpenHeroData result = null;
+		if (this.allOpenHero.ContainsKey(nHeroId))
+		{
+			result = this.allOpenHero[nHeroId];
+		}
+		return result;
+	}
+
+	// Token: 0x06001148 RID: 4424 RVA: 0x00075778 File Offset: 0x00073978
+	public OpenHeroData GetOpenHeroData(int nHeroId)
+	{
+		OpenHeroData result = null;
+		if (this.allOpenHero.ContainsKey(nHeroId) && this.allOpenHero[nHeroId].nOpenState > 0)
+		{
+			result = this.allOpenHero[nHeroId];
+		}
+		return result;
+	}
+
+	// Token: 0x06001149 RID: 4425 RVA: 0x000757C0 File Offset: 0x000739C0
+	public int GetHeroEquipOpen(int heroid, int ntype, int nid)
+	{
+		int result = 0;
+		OpenHeroData oneHeroData = this.GetOneHeroData(heroid);
+		if (oneHeroData != null)
+		{
+			switch (ntype)
+			{
+			case 1:
+				if (oneHeroData.unlockData.szSkinUnlock.ContainsKey(nid))
+				{
+					result = oneHeroData.unlockData.szSkinUnlock[nid].nLockState;
+				}
+				break;
+			case 2:
+				if (oneHeroData.unlockData.szWeaponUnlock.ContainsKey(nid))
+				{
+					result = oneHeroData.unlockData.szWeaponUnlock[nid].nLockState;
+				}
+				break;
+			case 3:
+				if (oneHeroData.unlockData.szEmotionUnlock.ContainsKey(nid))
+				{
+					result = oneHeroData.unlockData.szEmotionUnlock[nid].nLockState;
+				}
+				break;
+			case 4:
+				if (oneHeroData.unlockData.szPoseUnlock.ContainsKey(nid))
+				{
+					result = oneHeroData.unlockData.szPoseUnlock[nid].nLockState;
+				}
+				break;
+			case 5:
+				if (fGameManager.mloadConfig.AllPaintData.ContainsKey(nid))
+				{
+					result = fGameManager.mloadConfig.AllPaintData[nid].nLockState;
+				}
+				break;
+			}
+		}
+		return result;
+	}
+
+	// Token: 0x0600114A RID: 4426 RVA: 0x0000227A File Offset: 0x0000047A
+	private void OneHeroLvlUp(ArrayList szMsg)
+	{
+	}
+
+	// Token: 0x0600114B RID: 4427 RVA: 0x000758F8 File Offset: 0x00073AF8
+	public ArrayList GetHeroMatchData(int nheroid)
+	{
+		ArrayList result = new ArrayList();
+		ArrayList arrayList = (ArrayList)PlayerDataManager.getInstance().HUserData.m_szHeroCareerData.Clone();
+		for (int i = 1; i < arrayList.Count; i += 2)
+		{
+			if ((int)(arrayList[i] as ArrayList)[0] == nheroid)
+			{
+				result = (ArrayList)arrayList[i];
+				break;
+			}
+		}
+		return result;
+	}
+
+	// Token: 0x0600114C RID: 4428 RVA: 0x0007596C File Offset: 0x00073B6C
+	public int GetHeroNewState()
+	{
+		int num = 0;
+		foreach (OpenHeroData openHeroData in this.allOpenHero.Values)
+		{
+			if (openHeroData.nHeroId != 0)
+			{
+				if (openHeroData.nHeroNewType == 1 && num < 1)
+				{
+					num = 1;
+				}
+				if ((openHeroData.nHeroNewType == 2 || PlayerDataManager.getInstance().playerCommon.Gem_Data_Class.GetGemNewState(openHeroData.nHeroId) == 1) && num < 2)
+				{
+					num = 2;
+					break;
+				}
+			}
+		}
+		return num;
+	}
+
+	// Token: 0x0600114D RID: 4429 RVA: 0x00075A28 File Offset: 0x00073C28
+	public SkinUnlock GetUseSkinData(int nheroid, int ncid)
+	{
+		SkinUnlock result = null;
+		int key = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			key = this.GetOneHeroData(nheroid).nUseSkin;
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				ArrayList oneHeroInfo = playerByCid.playerCommon.GetOneHeroInfo(nheroid);
+				if (oneHeroInfo.Count > 15)
+				{
+					key = (int)oneHeroInfo[11];
+				}
+			}
+		}
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nheroid) && fGameManager.mloadConfig.AllHeroUnlock[nheroid].szSkinUnlock.ContainsKey(key))
+		{
+			result = fGameManager.mloadConfig.AllHeroUnlock[nheroid].szSkinUnlock[key];
+		}
+		return result;
+	}
+
+	// Token: 0x0600114E RID: 4430 RVA: 0x00075AF4 File Offset: 0x00073CF4
+	public RobotSkinUnlock GetNpcSkinData(int nheroid)
+	{
+		RobotSkinUnlock result = null;
+		int heroId = fGameManager.mloadConfig.AllRobotCommonData[nheroid].heroId;
+		int skinID = fGameManager.mloadConfig.AllRobotCommonData[nheroid].skinID;
+		if (fGameManager.mloadConfig.AllRobotUnlock.ContainsKey(heroId))
+		{
+			result = fGameManager.mloadConfig.AllRobotUnlock[heroId].szSkinUnlock[skinID];
+		}
+		return result;
+	}
+
+	// Token: 0x0600114F RID: 4431 RVA: 0x00075B64 File Offset: 0x00073D64
+	public EmotionUnlock GetUseEmotionData(int nheroid, int ncid)
+	{
+		EmotionUnlock result = null;
+		int key = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			key = this.GetOneHeroData(nheroid).nUseEmotion;
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				ArrayList oneHeroInfo = playerByCid.playerCommon.GetOneHeroInfo(nheroid);
+				if (oneHeroInfo.Count > 15)
+				{
+					key = (int)oneHeroInfo[13];
+				}
+			}
+		}
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nheroid) && fGameManager.mloadConfig.AllHeroUnlock[nheroid].szEmotionUnlock.ContainsKey(key))
+		{
+			result = fGameManager.mloadConfig.AllHeroUnlock[nheroid].szEmotionUnlock[key];
+		}
+		return result;
+	}
+
+	// Token: 0x06001150 RID: 4432 RVA: 0x00075C30 File Offset: 0x00073E30
+	public PoseUnlock GetUsePoseData(int nheroid, int ncid)
+	{
+		PoseUnlock result = null;
+		int key = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			key = this.GetOneHeroData(nheroid).nUsePose;
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				ArrayList oneHeroInfo = playerByCid.playerCommon.GetOneHeroInfo(nheroid);
+				if (oneHeroInfo.Count > 15)
+				{
+					key = (int)oneHeroInfo[14];
+				}
+			}
+		}
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nheroid) && fGameManager.mloadConfig.AllHeroUnlock[nheroid].szPoseUnlock.ContainsKey(key))
+		{
+			result = fGameManager.mloadConfig.AllHeroUnlock[nheroid].szPoseUnlock[key];
+		}
+		return result;
+	}
+
+	// Token: 0x06001151 RID: 4433 RVA: 0x00075CFC File Offset: 0x00073EFC
+	public PlayerPaintData GetUsePaintData(int ncid)
+	{
+		PlayerPaintData result = null;
+		int key = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			key = PlayerDataManager.getInstance().HUserData.m_nUsePaint;
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				key = playerByCid.playerCommon.m_nUsePaint;
+			}
+		}
+		if (fGameManager.mloadConfig.AllPaintData.ContainsKey(key))
+		{
+			result = fGameManager.mloadConfig.AllPaintData[key];
+		}
+		return result;
+	}
+
+	// Token: 0x06001152 RID: 4434 RVA: 0x00075D84 File Offset: 0x00073F84
+	public WeaponUnlock GetUseWeaponData(int nheroid, int ncid)
+	{
+		WeaponUnlock result = null;
+		int key = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			OpenHeroData oneHeroData = this.GetOneHeroData(nheroid);
+			if (oneHeroData != null)
+			{
+				key = this.GetOneHeroData(nheroid).nUseWeapon;
+			}
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				ArrayList oneHeroInfo = playerByCid.playerCommon.GetOneHeroInfo(nheroid);
+				if (oneHeroInfo.Count > 15)
+				{
+					key = (int)oneHeroInfo[12];
+				}
+			}
+		}
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nheroid) && fGameManager.mloadConfig.AllHeroUnlock[nheroid].szWeaponUnlock.ContainsKey(key))
+		{
+			result = fGameManager.mloadConfig.AllHeroUnlock[nheroid].szWeaponUnlock[key];
+		}
+		return result;
+	}
+
+	// Token: 0x06001153 RID: 4435 RVA: 0x00075E60 File Offset: 0x00074060
+	public ArrayList GetWeaponPartsData(int nheroid, int ncid)
+	{
+		ArrayList result = new ArrayList();
+		int num = 0;
+		if (ncid == PlayerDataManager.getInstance().HUserData.m_nCid)
+		{
+			OpenHeroData oneHeroData = this.GetOneHeroData(nheroid);
+			if (oneHeroData != null)
+			{
+				num = this.GetOneHeroData(nheroid).nUseWeapon;
+			}
+			result = (ArrayList)oneHeroData.unlockData.szWeaponUnlock[num].szPartsGrid.Clone();
+		}
+		else
+		{
+			GamePlayer playerByCid = User_Data_Handle.GetPlayerByCid(ncid);
+			if (playerByCid != null && playerByCid.playerCommon != null)
+			{
+				ArrayList oneHeroInfo = playerByCid.playerCommon.GetOneHeroInfo(nheroid);
+				if (oneHeroInfo.Count > 15)
+				{
+					num = (int)oneHeroInfo[12];
+				}
+				ArrayList arrayList = (ArrayList)oneHeroInfo[7];
+				int num2 = arrayList.IndexOf(num);
+				if (num2 != -1)
+				{
+					arrayList = (ArrayList)arrayList[num2 + 1];
+					result = (ArrayList)(arrayList[6] as ArrayList).Clone();
+				}
+			}
+		}
+		return result;
+	}
+
+	// Token: 0x06001154 RID: 4436 RVA: 0x00075F60 File Offset: 0x00074160
+	public WeaponUnlock GetUseRobotWeaponData(int nheroid, int ncid)
+	{
+		WeaponUnlock result = null;
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nheroid) && fGameManager.mloadConfig.AllHeroUnlock[nheroid].szWeaponUnlock.ContainsKey(1))
+		{
+			result = fGameManager.mloadConfig.AllHeroUnlock[nheroid].szWeaponUnlock[1];
+		}
+		return result;
+	}
+
+	// Token: 0x06001155 RID: 4437 RVA: 0x00075FC4 File Offset: 0x000741C4
+	private void HeroUnLockOpen(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		int num2 = (int)szMsg[1];
+		int num3 = (int)szMsg[2];
+		string item = szMsg[3].ToString();
+		if (num2 == 5)
+		{
+			return;
+		}
+		List<string> list = new List<string>
+		{
+			"money",
+			"chip",
+			"gold",
+			"matchmoney",
+			"task",
+			"shouchong",
+			"lianxu",
+			"luckydraw",
+			"exchangeitem"
+		};
+		if (list.IndexOf(item) != -1)
+		{
+			TipManager.GetInstance().ShowRewardTip(2, new ArrayList
+			{
+				num,
+				num2,
+				num3
+			}, null, null);
+		}
+	}
+
+	// Token: 0x06001156 RID: 4438 RVA: 0x000760D4 File Offset: 0x000742D4
+	public List<string> GetAllHeroModel(int nType)
+	{
+		if (this.allHeroTpsModel.Count == 0 || this.allHeroFpsModel.Count == 0 || this.allHeroWeapon.Count == 0)
+		{
+			foreach (HeroUnlockData heroUnlockData in fGameManager.mloadConfig.AllHeroUnlock.Values)
+			{
+				for (int i = 0; i < heroUnlockData.allTpsModel.Count; i++)
+				{
+					string text = heroUnlockData.allTpsModel[i];
+					if (!string.IsNullOrEmpty(text))
+					{
+						this.allHeroTpsModel.Add(text);
+					}
+				}
+				for (int i = 0; i < heroUnlockData.allFpsModel.Count; i++)
+				{
+					string text = heroUnlockData.allFpsModel[i];
+					if (!string.IsNullOrEmpty(text))
+					{
+						this.allHeroFpsModel.Add(text);
+					}
+				}
+				for (int i = 0; i < heroUnlockData.allWeaponMat.Count; i++)
+				{
+					string text = heroUnlockData.allWeaponMat[i];
+					if (!string.IsNullOrEmpty(text))
+					{
+						this.allHeroWeapon.Add(text);
+					}
+				}
+			}
+		}
+		if (nType == 1)
+		{
+			return this.allHeroFpsModel;
+		}
+		if (nType == 0)
+		{
+			return this.allHeroTpsModel;
+		}
+		return this.allHeroWeapon;
+	}
+
+	// Token: 0x06001157 RID: 4439 RVA: 0x00076244 File Offset: 0x00074444
+	private void InitPlayerFace(ArrayList szData)
+	{
+		foreach (PlayerFaceData playerFaceData in fGameManager.mloadConfig.AllFaceData.Values)
+		{
+			int num = szData.IndexOf(playerFaceData.key);
+			if (num != -1)
+			{
+				ArrayList arrayList = (ArrayList)szData[num + 1];
+				playerFaceData.nIsOpen = 1;
+				playerFaceData.nIsNew = (int)arrayList[0];
+				playerFaceData.nGiftTime = (int)arrayList[3];
+			}
+			else
+			{
+				playerFaceData.nIsOpen = 0;
+				playerFaceData.nIsNew = 0;
+				playerFaceData.nGiftTime = 0;
+			}
+		}
+		if (FaceUICon.inst != null && FaceUICon.inst.visible)
+		{
+			FaceUICon.inst.InitFaceData();
+		}
+	}
+
+	// Token: 0x06001158 RID: 4440 RVA: 0x00076338 File Offset: 0x00074538
+	private void OpenPlayerFace(ArrayList szData)
+	{
+		ArrayList szData2 = (ArrayList)szData[0];
+		this.InitPlayerFace(szData2);
+	}
+
+	// Token: 0x06001159 RID: 4441 RVA: 0x0007635C File Offset: 0x0007455C
+	private void SetPlayerFace(ArrayList szData)
+	{
+		PlayerDataManager.getInstance().HUserData.m_nFace = (int)szData[0];
+		ArrayList szData2 = (ArrayList)szData[1];
+		this.InitPlayerFace(szData2);
+		if (MainUICon.inst != null && MainUICon.inst.visible)
+		{
+			MainUICon.inst.SetPlayerInfo();
+		}
+		if (FaceUICon.inst != null && FaceUICon.inst.visible)
+		{
+			FaceUICon.inst.SetPlayerInfo();
+		}
+	}
+
+	// Token: 0x0600115A RID: 4442 RVA: 0x000763EC File Offset: 0x000745EC
+	private void OpenPlayerPaint(ArrayList szData)
+	{
+		ArrayList data = (ArrayList)szData[0];
+		int key = (int)szData[1];
+		if (fGameManager.mloadConfig.AllPaintData.ContainsKey(key))
+		{
+			PlayerPaintData playerPaintData = fGameManager.mloadConfig.AllPaintData[key];
+			playerPaintData.SetData(data);
+		}
+		if (FaceUICon.inst != null && FaceUICon.inst.visible)
+		{
+			FaceUICon.inst.ResetPaintGrid();
+		}
+	}
+
+	// Token: 0x0600115B RID: 4443 RVA: 0x0007646C File Offset: 0x0007466C
+	private void InitPlayerPaint(ArrayList szData)
+	{
+		ArrayList arrayList = (ArrayList)szData[0];
+		PlayerDataManager.getInstance().HUserData.m_nUsePaint = (int)szData[1];
+		foreach (PlayerPaintData playerPaintData in fGameManager.mloadConfig.AllPaintData.Values)
+		{
+			int num = arrayList.IndexOf(playerPaintData.nPaintId);
+			if (num != -1)
+			{
+				ArrayList data = (ArrayList)arrayList[num + 1];
+				playerPaintData.SetData(data);
+			}
+		}
+		if (FaceUICon.inst != null && FaceUICon.inst.visible)
+		{
+			FaceUICon.inst.ResetPaintGrid();
+		}
+	}
+
+	// Token: 0x0600115C RID: 4444 RVA: 0x0007654C File Offset: 0x0007474C
+	public void OnFcmDataMsg(ArrayList szNetMsg)
+	{
+		switch ((int)szNetMsg[0])
+		{
+		case 13001:
+			this.SetFcmState((ArrayList)szNetMsg[1]);
+			break;
+		case 13004:
+			this.ShowFcmTip((ArrayList)szNetMsg[1]);
+			break;
+		case 13005:
+			this.SetFcmData((ArrayList)szNetMsg[1]);
+			break;
+		}
+	}
+
+	// Token: 0x0600115D RID: 4445 RVA: 0x000765E8 File Offset: 0x000747E8
+	public void SendFcmDataMsgToServer(int nNetID, ArrayList arr)
+	{
+		fGameManager.SendMsgToHallServer(1307, new ArrayList
+		{
+			nNetID,
+			arr
+		});
+	}
+
+	// Token: 0x0600115E RID: 4446 RVA: 0x0007661C File Offset: 0x0007481C
+	public int CountOnLineTime()
+	{
+		int result = -1;
+		if (this.nFcmOpen == 0 || this.nIsFcmCheck == 0)
+		{
+			return result;
+		}
+		DateTime serverDate = Fun.GetServerDate();
+		int num = (int)(serverDate - this.dOnlTime).TotalSeconds;
+		return this.nOnline + this.nFcmNum * num;
+	}
+
+	// Token: 0x0600115F RID: 4447 RVA: 0x00076670 File Offset: 0x00074870
+	public void CheckTipTime()
+	{
+		int num = 0;
+		int num2 = 0;
+		if (fGameManager.m_nUserType == 1)
+		{
+			return;
+		}
+		int num3 = this.CountOnLineTime();
+		if (num3 <= 0)
+		{
+			return;
+		}
+		if (num3 == this.onlineCount)
+		{
+			return;
+		}
+		if (this.onlineCount == 0)
+		{
+			num = 1;
+		}
+		this.onlineCount = num3;
+		if (num3 >= 3600 && num2 == 0)
+		{
+			num2 = 1;
+		}
+		if (num3 >= 7200 && num2 == 1)
+		{
+			num2 = 2;
+		}
+		if (num3 >= 10500 && num2 == 2)
+		{
+			num2 = 3;
+		}
+		if (num3 >= 10800 && num2 == 3)
+		{
+			num2 = 4;
+		}
+		if (num2 != this.nFcmTip)
+		{
+			this.nFcmTip = num2;
+			if (num == 1 && this.nFcmTip != 4)
+			{
+				return;
+			}
+			HeroDataManager.GetInstance().SendFcmDataMsgToServer(13004, new ArrayList());
+		}
+	}
+
+	// Token: 0x06001160 RID: 4448 RVA: 0x00076748 File Offset: 0x00074948
+	private void ShowFcmTip(ArrayList szMsg)
+	{
+		switch ((int)szMsg[0])
+		{
+		case 1:
+			this.nFcmTip = 1;
+			if (string.IsNullOrEmpty(this.sIDCard))
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15007, new object[]
+				{
+					1
+				}), Language.GetLang(15004, new object[0]), Language.GetLang(15005, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnFcmCertificate), null, null, null);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15007, new object[]
+				{
+					1
+				}), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			}
+			break;
+		case 2:
+			this.nFcmTip = 2;
+			if (string.IsNullOrEmpty(this.sIDCard))
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15007, new object[]
+				{
+					2
+				}), Language.GetLang(15004, new object[0]), Language.GetLang(15005, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnFcmCertificate), null, null, null);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15007, new object[]
+				{
+					2
+				}), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			}
+			break;
+		case 3:
+			this.nFcmTip = 3;
+			if (string.IsNullOrEmpty(this.sIDCard))
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15008, new object[0]), Language.GetLang(15004, new object[0]), Language.GetLang(15005, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnFcmCertificate), null, null, null);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15008, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			}
+			break;
+		case 4:
+			this.nFcmTip = 4;
+			if (string.IsNullOrEmpty(this.sIDCard) && (int)szMsg[1] == 0)
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15009, new object[0]), Language.GetLang(8012, new object[0]), Language.GetLang(15011, new object[0]), new TipManager.TipOKDelegate(this.OnExitGame), null, new TipManager.TipCancelDelegate(this.OnFcmCertificate), null, string.Empty, false, null, 8, string.Empty, string.Empty, string.Empty);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15012, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnExitGame), null, null, null, string.Empty, false, null, 8, string.Empty, string.Empty, string.Empty);
+			}
+			break;
+		case 5:
+		{
+			ArrayList arrayList = (ArrayList)szMsg[1];
+			string value = arrayList[0].ToString();
+			DateTime serverDate = Fun.GetServerDate();
+			DateTime d = DateTime.Parse(arrayList[2].ToString());
+			int num = (int)(serverDate - d).TotalSeconds;
+			num = 18000 - num;
+			if (string.IsNullOrEmpty(value))
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15006, new object[]
+				{
+					Fun.SecToFullTimeString(num)
+				}), Language.GetLang(8012, new object[0]), Language.GetLang(15011, new object[0]), new TipManager.TipOKDelegate(this.OnExitGame), null, new TipManager.TipCancelDelegate(this.OnFcmCertificate), arrayList, string.Empty, false, null, 8, string.Empty, string.Empty, string.Empty);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15006, new object[]
+				{
+					Fun.SecToFullTimeString(num)
+				}), Language.GetLang(8012, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnExitGame), null, null, null, string.Empty, false, null, 8, string.Empty, string.Empty, string.Empty);
+			}
+			break;
+		}
+		case 6:
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(15003, new object[0]), Language.GetLang(15002, new object[0]), Language.GetLang(15004, new object[0]), Language.GetLang(15005, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.OnFcmCertificate), null, null, null);
+			break;
+		}
+	}
+
+	// Token: 0x06001161 RID: 4449 RVA: 0x0000AD9E File Offset: 0x00008F9E
+	private void OnFcmWebCertificate(object szParam)
+	{
+		Application.Quit();
+	}
+
+	// Token: 0x06001162 RID: 4450 RVA: 0x00076CCC File Offset: 0x00074ECC
+	private void OnRelogin(object szParam)
+	{
+		UserSocket socket = fGameManager.GetInstance().GetSocket();
+		socket.SetIpAndPort();
+		socket.unFsorket.InitClientScoketInfo("LoginServer", "LoginUser", GameRoot.Login_Control.Login_Name, GameRoot.Login_Control.Login_Password, string.Concat(new string[]
+		{
+			GameRoot.Login_Control.Server,
+			"#HS#",
+			SysConfig.g_client,
+			"#",
+			Fun.GetUdId(),
+			"#",
+			Fun.GetMAC0()
+		}));
+		socket.connectServer();
+	}
+
+	// Token: 0x06001163 RID: 4451 RVA: 0x0000AD9E File Offset: 0x00008F9E
+	private void OnExitGame(object szParam)
+	{
+		Application.Quit();
+	}
+
+	// Token: 0x06001164 RID: 4452 RVA: 0x0000ADA5 File Offset: 0x00008FA5
+	private void OnFcmCertificate(object szParam)
+	{
+		fUIManager.GetInstance().ShowWin("FCMUI", NetMsg.UITRANSFROM.PublicUI, new fUIManager.UILoadFinishDelegate(this.LoadFcmUIOk), szParam, true);
+	}
+
+	// Token: 0x06001165 RID: 4453 RVA: 0x0000ADC5 File Offset: 0x00008FC5
+	private void LoadFcmUIOk(string sUI, GameObject UIObj, object szParam)
+	{
+		if (FCMUICon.inst != null)
+		{
+			FCMUICon.inst.SetFcmData(szParam);
+		}
+	}
+
+	// Token: 0x06001166 RID: 4454 RVA: 0x00076D64 File Offset: 0x00074F64
+	private void SetFcmState(ArrayList szMsg)
+	{
+		this.nFcmOpen = (int)szMsg[0];
+		if (this.nFcmOpen == 1 && this.nIsFcmCheck == 1)
+		{
+			this.CheckTipTime();
+		}
+		if (MainUICon.inst != null && MainUICon.inst.visible)
+		{
+			MainUICon.inst.SetFcmShow();
+		}
+	}
+
+	// Token: 0x06001167 RID: 4455 RVA: 0x00076DCC File Offset: 0x00074FCC
+	private void SetFcmData(ArrayList szMsg)
+	{
+		this.sIDCard = szMsg[0].ToString();
+		this.nOnline = (int)szMsg[1];
+		this.dOnlTime = DateTime.Parse(szMsg[2].ToString());
+		this.nIsFcmCheck = (int)szMsg[3];
+		this.nFcmNum = (int)szMsg[4];
+		if (this.nFcmOpen == 1 && this.nIsFcmCheck == 1)
+		{
+			this.CheckTipTime();
+		}
+		if (MainUICon.inst != null && MainUICon.inst.visible)
+		{
+			MainUICon.inst.SetFcmShow();
+		}
+	}
+
+	// Token: 0x06001168 RID: 4456 RVA: 0x00076E80 File Offset: 0x00075080
+	public void SetIsGongwang()
+	{
+		if (Fun.m_nIsTopUp() == 1)
+		{
+			List<HeroUnlockData> list = new List<HeroUnlockData>(fGameManager.mloadConfig.AllHeroUnlock.Values);
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (list[i].nIsShow == 0)
+				{
+					fGameManager.mloadConfig.AllHeroUnlock.Remove(list[i].key);
+				}
+			}
+		}
+	}
+
+	// Token: 0x06001169 RID: 4457 RVA: 0x00076EF4 File Offset: 0x000750F4
+	public void GetPlayerOldReward()
+	{
+		string value;
+		if (WebParam.isExeLogin)
+		{
+			value = WebParam.client_account;
+		}
+		else
+		{
+			value = PlayerPrefs.GetString(GameRoot.inst.serverSaveStr() + "uName");
+		}
+		this.SendFcmDataMsgToServer(11006, new ArrayList
+		{
+			PlayerDataManager.getInstance().HUserData.m_nCid,
+			value
+		});
+	}
+
+	// Token: 0x0600116A RID: 4458 RVA: 0x0000ADE2 File Offset: 0x00008FE2
+	public void GetPlayerOldRewardBack(ArrayList szMsg)
+	{
+		this.szOldReward = (ArrayList)szMsg.Clone();
+		this.ShowOldRewardTip(null);
+	}
+
+	// Token: 0x0600116B RID: 4459 RVA: 0x00076F68 File Offset: 0x00075168
+	private void ShowOldRewardTip(object szParam)
+	{
+		if (this.szOldReward.Count > 0)
+		{
+			int num = (int)this.szOldReward[0];
+			ArrayList arrayList = (ArrayList)this.szOldReward[1];
+			int num2 = (int)arrayList[0];
+			TipManager.GetInstance().ShowRewardTip(4, new ArrayList
+			{
+				num,
+				num2
+			}, new TipManager.TipOKDelegate(this.ShowOldRewardTip), null);
+			this.szOldReward.RemoveRange(0, 2);
+		}
+	}
+
+	// Token: 0x0600116C RID: 4460 RVA: 0x00077000 File Offset: 0x00075200
+	public void OpenUnlockTip(int heroid, int ntype, int nid, string suser = "", int nreason = 0)
+	{
+		string[] array = null;
+		string[] array2 = null;
+		int num = 0;
+		int num2 = 0;
+		int num3 = 0;
+		int num4 = 0;
+		int num5 = 0;
+		bool flag = !(suser == string.Empty);
+		OpenHeroData oneHeroData = this.GetOneHeroData(heroid);
+		HeroLimitBuyInfo heroLimitInfo = this.GetHeroLimitInfo(heroid, ntype, nid);
+		HeroDiscountInfo heroDiscountInfo = this.GetHeroDiscountInfo(heroid, ntype, nid, flag);
+		string lang = Language.GetLang(8009, new object[0]);
+		string value = string.Empty;
+		string value2 = string.Empty;
+		string value3 = string.Empty;
+		string text = string.Empty;
+		string lang2 = Language.GetLang(19006, new object[0]);
+		string value4 = string.Empty;
+		int num6;
+		string value5;
+		if (heroDiscountInfo == null)
+		{
+			num6 = 0;
+			value5 = string.Empty;
+		}
+		else
+		{
+			num6 = heroDiscountInfo.nDiscount;
+			value5 = heroDiscountInfo.sDesc;
+		}
+		if (ntype != 0)
+		{
+			if (ntype != 1)
+			{
+				if (ntype == 3)
+				{
+					if (flag)
+					{
+						value = oneHeroData.unlockData.szEmotionUnlock[nid].sGiftDesc;
+					}
+					else
+					{
+						value = oneHeroData.unlockData.szEmotionUnlock[nid].sActDesc;
+					}
+					array2 = oneHeroData.unlockData.szEmotionUnlock[nid].unlockData;
+					array = oneHeroData.unlockData.szEmotionUnlock[nid].szGiftData;
+					num3 = oneHeroData.unlockData.szEmotionUnlock[nid].nPieceNum;
+					num4 = oneHeroData.unlockData.szEmotionUnlock[nid].nGiftNum;
+					num5 = oneHeroData.unlockData.szEmotionUnlock[nid].nIsZhekou;
+				}
+			}
+			else
+			{
+				if (flag)
+				{
+					value = oneHeroData.unlockData.szSkinUnlock[nid].sGiftDesc;
+				}
+				else
+				{
+					value = oneHeroData.unlockData.szSkinUnlock[nid].sActDesc;
+				}
+				array2 = oneHeroData.unlockData.szSkinUnlock[nid].unlockData;
+				array = oneHeroData.unlockData.szSkinUnlock[nid].szGiftData;
+				num3 = oneHeroData.unlockData.szSkinUnlock[nid].nPieceNum;
+				num4 = oneHeroData.unlockData.szSkinUnlock[nid].nGiftNum;
+				num5 = oneHeroData.unlockData.szSkinUnlock[nid].nIsZhekou;
+			}
+		}
+		else
+		{
+			if (flag)
+			{
+				value = oneHeroData.unlockData.sGiftDesc;
+			}
+			else
+			{
+				value = oneHeroData.unlockData.sUnlockDesc;
+			}
+			array2 = oneHeroData.unlockData.szUnLock;
+			array = oneHeroData.unlockData.szGiftData;
+			num3 = oneHeroData.nGiftTime;
+			num4 = oneHeroData.unlockData.nGiftNum;
+			num5 = oneHeroData.unlockData.nIsZhekou;
+		}
+		if (heroLimitInfo != null)
+		{
+			if (flag)
+			{
+				value = heroLimitInfo.sGiftDesc;
+			}
+			else
+			{
+				value = heroLimitInfo.sUnlockDesc;
+			}
+			array2 = heroLimitInfo.szUnLock;
+			array = heroLimitInfo.szGiftData;
+			num4 = heroLimitInfo.nGiftNum;
+			num5 = 0;
+		}
+		if (heroDiscountInfo != null)
+		{
+			array2 = heroDiscountInfo.szUnlock;
+			num5 = 0;
+		}
+		if (array == null || array2 == null)
+		{
+			return;
+		}
+		if (int.Parse(array[0]) == 0 || array2.Length < 2)
+		{
+			return;
+		}
+		for (int i = 0; i < array2.Length; i += 2)
+		{
+			if (int.Parse(array2[i]) == 2)
+			{
+				num = int.Parse(array2[i + 1]);
+			}
+			if (int.Parse(array2[i]) == 5)
+			{
+				num2 = int.Parse(array2[i + 1]);
+			}
+		}
+		if (num == 0 && num2 == 0)
+		{
+			return;
+		}
+		if (!flag)
+		{
+			if (num > 0)
+			{
+				value3 = Language.GetLang(7042, new object[0]);
+			}
+			if (num2 > 0)
+			{
+				text = Language.GetLang(7043, new object[0]);
+			}
+		}
+		else
+		{
+			for (int i = 1; i < array.Length; i++)
+			{
+				if (int.Parse(array[i]) == 2)
+				{
+					value3 = Language.GetLang(7045, new object[0]);
+				}
+				if (int.Parse(array[i]) == 5)
+				{
+					text = Language.GetLang(7046, new object[0]);
+				}
+			}
+		}
+		int num7;
+		if (PlayerDataManager.getInstance().playerdet.gameCurrency < num2 || (flag && num3 >= num4))
+		{
+			num7 = 0;
+		}
+		else
+		{
+			num7 = 1;
+		}
+		if (text != string.Empty && PlayerDataManager.getInstance().playerdet.gameCurrency < num2)
+		{
+			value2 = Language.GetLang(7027, new object[0]);
+		}
+		if (text != string.Empty && flag)
+		{
+			value4 = Language.GetLang(7051, new object[]
+			{
+				num4 - num3
+			});
+		}
+		ArrayList value6 = new ArrayList
+		{
+			lang,
+			value,
+			value2,
+			value3,
+			text,
+			lang2,
+			value4,
+			value5,
+			num6
+		};
+		ArrayList value7 = new ArrayList
+		{
+			heroid,
+			ntype,
+			nid,
+			suser,
+			1,
+			2,
+			num,
+			nreason
+		};
+		ArrayList value8 = new ArrayList
+		{
+			heroid,
+			ntype,
+			nid,
+			suser,
+			num7,
+			5,
+			num2,
+			nreason
+		};
+		if (easy_tipCon.inst != null)
+		{
+			this.TipLoadOk("easy_tip", easy_tipCon.inst.gameObject, new ArrayList
+			{
+				value6,
+				value7,
+				value8,
+				num5
+			});
+		}
+		else
+		{
+			fUIManager.GetInstance().ShowWin("easy_tip", NetMsg.UITRANSFROM.PublicUI, new fUIManager.UILoadFinishDelegate(this.TipLoadOk), new ArrayList
+			{
+				value6,
+				value7,
+				value8,
+				num5
+			}, true);
+		}
+	}
+
+	// Token: 0x0600116D RID: 4461 RVA: 0x000776E0 File Offset: 0x000758E0
+	private void TipLoadOk(string p, GameObject gameObject, object szParam)
+	{
+		if (easy_tipCon.inst != null)
+		{
+			ArrayList arrayList = (ArrayList)(szParam as ArrayList)[0];
+			ArrayList aparam = (ArrayList)(szParam as ArrayList)[1];
+			ArrayList bparam = (ArrayList)(szParam as ArrayList)[2];
+			int iszhekou = (int)(szParam as ArrayList)[3];
+			easy_tipCon.inst.ShowUnlockTip(arrayList[0].ToString(), arrayList[1].ToString(), arrayList[2].ToString(), arrayList[3].ToString(), arrayList[4].ToString(), arrayList[5].ToString(), arrayList[6].ToString(), new easy_tipCon.UnlockADelegate(this.UnlockHeroData), aparam, new easy_tipCon.UnlockBDelegate(this.UnlockHeroData), bparam, arrayList[7].ToString(), (int)arrayList[8], iszhekou);
+		}
+	}
+
+	// Token: 0x0600116E RID: 4462 RVA: 0x000777D8 File Offset: 0x000759D8
+	private void UnlockHeroData(object szParam, bool ischk)
+	{
+		ArrayList arrayList = (ArrayList)szParam;
+		int num = (int)arrayList[0];
+		int num2 = (int)arrayList[1];
+		int num3 = (int)arrayList[2];
+		string value = arrayList[3].ToString();
+		int num4 = (int)arrayList[5];
+		int num5 = (int)arrayList[6];
+		int num6 = (int)arrayList[7];
+		int num7 = (!ischk) ? 0 : 1;
+		if (num4 == 2)
+		{
+			if (ischk)
+			{
+				if (ShopManager.GetInstance().GetHaveItemNum(1027) < 1)
+				{
+					return;
+				}
+				ItemData itemData = fGameManager.mloadConfig.AllItemData[1027];
+				num5 = Mathf.CeilToInt((float)(num5 * itemData.nZhekou) / 100f);
+			}
+			if (PlayerDataManager.getInstance().playerdet.chargeCurrency < num5)
+			{
+				fUIManager.GetInstance().OpenChongZhiUI("chongzhi");
+				return;
+			}
+		}
+		if (string.IsNullOrEmpty(value))
+		{
+			if (num2 == 0)
+			{
+				this.SendHeroDataMsgToServer(12001, new ArrayList
+				{
+					num,
+					num4,
+					num6,
+					num7
+				});
+			}
+			else
+			{
+				this.SendHeroDataMsgToServer(12007, new ArrayList
+				{
+					num,
+					num2,
+					num3,
+					num4,
+					num7
+				});
+			}
+		}
+		else
+		{
+			this.SendHeroDataMsgToServer(12016, new ArrayList
+			{
+				num,
+				num2,
+				num3,
+				num4,
+				value,
+				num7
+			});
+			if (InviteUICon.inst != null)
+			{
+				InviteUICon.inst.ShowUserList();
+			}
+		}
+	}
+
+	// Token: 0x0600116F RID: 4463 RVA: 0x00077A1C File Offset: 0x00075C1C
+	private void OnGiftOpen(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		int num2 = (int)szMsg[1];
+		int num3 = (int)szMsg[2];
+		string value = Fun.DecodingUTF8(szMsg[3].ToString());
+		TipManager.GetInstance().ShowRewardTip(6, new ArrayList
+		{
+			num,
+			num2,
+			num3,
+			value
+		}, null, null);
+	}
+
+	// Token: 0x06001170 RID: 4464 RVA: 0x00077AAC File Offset: 0x00075CAC
+	private void OnGiftOpenBack(ArrayList szMsg)
+	{
+		string text = string.Empty;
+		string text2 = string.Empty;
+		int num = (int)szMsg[0];
+		if (num != 1)
+		{
+			if (num == -1)
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15015, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+				return;
+			}
+			int num2 = (int)szMsg[1];
+			int num3 = (int)szMsg[2];
+			int key = (int)szMsg[3];
+			text = Fun.DecodingUTF8(szMsg[4].ToString());
+			HeroData heroData = fGameManager.mloadConfig.AllHeroList[num2];
+			OpenHeroData oneHeroData = this.GetOneHeroData(num2);
+			if (num3 == 0)
+			{
+				text2 = heroData.hname;
+			}
+			if (num3 == 1)
+			{
+				text2 = oneHeroData.unlockData.szSkinUnlock[key].sName;
+			}
+			if (num3 == 3)
+			{
+				text2 = oneHeroData.unlockData.szEmotionUnlock[key].sName;
+			}
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15014, new object[]
+			{
+				text,
+				text2
+			}), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+		else
+		{
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15013, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+	}
+
+	// Token: 0x06001171 RID: 4465 RVA: 0x00077C70 File Offset: 0x00075E70
+	public HeroDiscountInfo GetHeroDiscountInfo(int nheroid, int ntype, int nindex, bool isgift = false)
+	{
+		HeroDiscountInfo heroDiscountInfo = null;
+		ActivityData activityData = null;
+		if (ntype == 0)
+		{
+			activityData = ActivityManager.GetInstance().GetActDataByType(30);
+		}
+		if (ntype == 1)
+		{
+			activityData = ActivityManager.GetInstance().GetActDataByType(47);
+		}
+		if (activityData == null)
+		{
+			return heroDiscountInfo;
+		}
+		if (!fGameManager.mloadConfig.AllHeroDiscountData.ContainsKey(activityData.nXmlId))
+		{
+			return heroDiscountInfo;
+		}
+		HeroDiscountData heroDiscountData = fGameManager.mloadConfig.AllHeroDiscountData[activityData.nXmlId];
+		string key = string.Format("{0}_{1}_{2}", nheroid, ntype, nindex);
+		if (!heroDiscountData.allDiscountInfo.ContainsKey(key))
+		{
+			return heroDiscountInfo;
+		}
+		heroDiscountInfo = heroDiscountData.allDiscountInfo[key];
+		if (!isgift || (isgift && heroDiscountInfo.nGiftuse == 1))
+		{
+			return heroDiscountInfo;
+		}
+		return null;
+	}
+
+	// Token: 0x06001172 RID: 4466 RVA: 0x00077D40 File Offset: 0x00075F40
+	public HeroLimitBuyInfo GetHeroLimitInfo(int nheroid, int ntype, int nindex)
+	{
+		HeroLimitBuyInfo result = null;
+		ActivityData actDataByType = ActivityManager.GetInstance().GetActDataByType(36);
+		if (actDataByType == null)
+		{
+			return result;
+		}
+		if (!fGameManager.mloadConfig.AllHeroLimitBuyData.ContainsKey(actDataByType.nXmlId))
+		{
+			return result;
+		}
+		HeroLimitBuyData heroLimitBuyData = fGameManager.mloadConfig.AllHeroLimitBuyData[actDataByType.nXmlId];
+		string key = string.Format("{0}_{1}_{2}", nheroid, ntype, nindex);
+		if (!heroLimitBuyData.allLimitBuyInfo.ContainsKey(key))
+		{
+			return result;
+		}
+		return heroLimitBuyData.allLimitBuyInfo[key];
+	}
+
+	// Token: 0x06001173 RID: 4467 RVA: 0x00077DD4 File Offset: 0x00075FD4
+	public int GetEquipZhekou(int nSlcHeroId, int nSlcType, int nSlcId)
+	{
+		int result = 0;
+		HeroUnlockData heroUnlockData = null;
+		if (fGameManager.mloadConfig.AllHeroUnlock.ContainsKey(nSlcHeroId))
+		{
+			heroUnlockData = fGameManager.mloadConfig.AllHeroUnlock[nSlcHeroId];
+		}
+		switch (nSlcType)
+		{
+		case 0:
+			result = heroUnlockData.nIsZhekou;
+			break;
+		case 1:
+			result = heroUnlockData.szSkinUnlock[nSlcId].nIsZhekou;
+			break;
+		case 2:
+			result = heroUnlockData.szWeaponUnlock[nSlcId].nIsZhekou;
+			break;
+		case 3:
+			result = heroUnlockData.szEmotionUnlock[nSlcId].nIsZhekou;
+			break;
+		case 4:
+			result = heroUnlockData.szPoseUnlock[nSlcId].nIsZhekou;
+			break;
+		case 5:
+		{
+			PlayerFaceData playerFaceData = fGameManager.mloadConfig.AllFaceData[nSlcId];
+			result = playerFaceData.nIsZhekou;
+			break;
+		}
+		case 6:
+		{
+			PlayerPaintData playerPaintData = fGameManager.mloadConfig.AllPaintData[nSlcId];
+			result = playerPaintData.nIsZhekou;
+			break;
+		}
+		}
+		return result;
+	}
+
+	// Token: 0x06001174 RID: 4468 RVA: 0x00077ED8 File Offset: 0x000760D8
+	public void OpenPaintTip(int paintid, string suser)
+	{
+		int num = 0;
+		int num2 = 0;
+		bool flag = !(suser == string.Empty);
+		PlayerPaintData playerPaintData = fGameManager.mloadConfig.AllPaintData[paintid];
+		string lang = Language.GetLang(8009, new object[0]);
+		string value = string.Empty;
+		string value2 = string.Empty;
+		string text = string.Empty;
+		string lang2 = Language.GetLang(19006, new object[0]);
+		string value3 = string.Empty;
+		string value4;
+		if (flag)
+		{
+			value4 = playerPaintData.sGiftDesc;
+		}
+		else
+		{
+			value4 = playerPaintData.sActDesc;
+		}
+		string[] unlockData = playerPaintData.unlockData;
+		string[] szGiftData = playerPaintData.szGiftData;
+		int nGiftTime = playerPaintData.nGiftTime;
+		int nGiftNum = playerPaintData.nGiftNum;
+		int nIsZhekou = playerPaintData.nIsZhekou;
+		if (szGiftData.Length < 2 || unlockData.Length < 2)
+		{
+			return;
+		}
+		if (int.Parse(szGiftData[0]) == 0)
+		{
+			return;
+		}
+		for (int i = 0; i < unlockData.Length; i += 2)
+		{
+			if (int.Parse(unlockData[i]) == 2)
+			{
+				num = int.Parse(unlockData[i + 1]);
+			}
+			if (int.Parse(unlockData[i]) == 5)
+			{
+				num2 = int.Parse(unlockData[i + 1]);
+			}
+		}
+		if (num == 0 && num2 == 0)
+		{
+			return;
+		}
+		if (!flag)
+		{
+			if (num > 0)
+			{
+				value2 = Language.GetLang(7042, new object[0]);
+			}
+			if (num2 > 0)
+			{
+				text = Language.GetLang(7043, new object[0]);
+			}
+		}
+		else
+		{
+			for (int i = 1; i < szGiftData.Length; i++)
+			{
+				if (int.Parse(szGiftData[i]) == 2)
+				{
+					value2 = Language.GetLang(7045, new object[0]);
+				}
+				if (int.Parse(szGiftData[i]) == 5)
+				{
+					text = Language.GetLang(7046, new object[0]);
+				}
+			}
+		}
+		int num3;
+		if (PlayerDataManager.getInstance().playerdet.gameCurrency < num2 || (flag && nGiftTime >= nGiftNum))
+		{
+			num3 = 0;
+		}
+		else
+		{
+			num3 = 1;
+		}
+		if (text != string.Empty && PlayerDataManager.getInstance().playerdet.gameCurrency < num2)
+		{
+			value = Language.GetLang(7027, new object[0]);
+		}
+		if (text != string.Empty && flag)
+		{
+			value3 = Language.GetLang(7051, new object[]
+			{
+				nGiftNum - nGiftTime
+			});
+		}
+		ArrayList value5 = new ArrayList
+		{
+			lang,
+			value4,
+			value,
+			value2,
+			text,
+			lang2,
+			value3,
+			string.Empty,
+			0,
+			nIsZhekou
+		};
+		ArrayList value6 = new ArrayList
+		{
+			0,
+			6,
+			paintid,
+			suser,
+			1,
+			2,
+			num,
+			0
+		};
+		ArrayList value7 = new ArrayList
+		{
+			0,
+			6,
+			paintid,
+			suser,
+			num3,
+			5,
+			num2,
+			0
+		};
+		if (easy_tipCon.inst != null)
+		{
+			this.PaintTipLoadOk("easy_tip", easy_tipCon.inst.gameObject, new ArrayList
+			{
+				value5,
+				value6,
+				value7
+			});
+		}
+		else
+		{
+			fUIManager.GetInstance().ShowWin("easy_tip", NetMsg.UITRANSFROM.PublicUI, new fUIManager.UILoadFinishDelegate(this.PaintTipLoadOk), new ArrayList
+			{
+				value5,
+				value6,
+				value7
+			}, true);
+		}
+	}
+
+	// Token: 0x06001175 RID: 4469 RVA: 0x00078360 File Offset: 0x00076560
+	private void PaintTipLoadOk(string p, GameObject gameObject, object szParam)
+	{
+		if (easy_tipCon.inst != null)
+		{
+			ArrayList arrayList = (ArrayList)(szParam as ArrayList)[0];
+			ArrayList aparam = (ArrayList)(szParam as ArrayList)[1];
+			ArrayList bparam = (ArrayList)(szParam as ArrayList)[2];
+			easy_tipCon.inst.ShowUnlockTip(arrayList[0].ToString(), arrayList[1].ToString(), arrayList[2].ToString(), arrayList[3].ToString(), arrayList[4].ToString(), arrayList[5].ToString(), arrayList[6].ToString(), new easy_tipCon.UnlockADelegate(this.UnlockPaintData), aparam, new easy_tipCon.UnlockBDelegate(this.UnlockPaintData), bparam, arrayList[7].ToString(), (int)arrayList[8], (int)arrayList[9]);
+		}
+	}
+
+	// Token: 0x06001176 RID: 4470 RVA: 0x00078450 File Offset: 0x00076650
+	private void UnlockPaintData(object szParam, bool ischk)
+	{
+		ArrayList arrayList = (ArrayList)szParam;
+		int num = (int)arrayList[2];
+		string value = arrayList[3].ToString();
+		int num2 = (int)arrayList[5];
+		int num3 = (int)arrayList[6];
+		int num4 = (!ischk) ? 0 : 1;
+		if (num2 == 2)
+		{
+			if (ischk)
+			{
+				if (ShopManager.GetInstance().GetHaveItemNum(1027) < 1)
+				{
+					return;
+				}
+				ItemData itemData = fGameManager.mloadConfig.AllItemData[1027];
+				num3 = Mathf.CeilToInt((float)(num3 * itemData.nZhekou) / 100f);
+			}
+			if (PlayerDataManager.getInstance().playerdet.chargeCurrency < num3)
+			{
+				fUIManager.GetInstance().OpenChongZhiUI("chongzhi");
+				return;
+			}
+		}
+		if (string.IsNullOrEmpty(value))
+		{
+			this.SendHeroDataMsgToServer(11009, new ArrayList
+			{
+				num,
+				num2,
+				num4
+			});
+		}
+		else
+		{
+			this.SendHeroDataMsgToServer(11011, new ArrayList
+			{
+				num,
+				num2,
+				value,
+				num4
+			});
+			if (InviteUICon.inst != null)
+			{
+				InviteUICon.inst.ShowUserList();
+			}
+		}
+	}
+
+	// Token: 0x06001177 RID: 4471 RVA: 0x000785D0 File Offset: 0x000767D0
+	private void OnGiftOpenPaint(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		string value = Fun.DecodingUTF8(szMsg[1].ToString());
+		TipManager.GetInstance().ShowRewardTip(6, new ArrayList
+		{
+			0,
+			6,
+			num,
+			value
+		}, null, null);
+	}
+
+	// Token: 0x06001178 RID: 4472 RVA: 0x00078640 File Offset: 0x00076840
+	private void OnGiftOpenPaintBack(ArrayList szMsg)
+	{
+		string text = string.Empty;
+		string text2 = string.Empty;
+		int num = (int)szMsg[0];
+		if (num != 1)
+		{
+			if (num == -1)
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15015, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+				return;
+			}
+			int key = (int)szMsg[1];
+			text = Fun.DecodingUTF8(szMsg[2].ToString());
+			PlayerPaintData playerPaintData = fGameManager.mloadConfig.AllPaintData[key];
+			text2 = playerPaintData.sName;
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15014, new object[]
+			{
+				text,
+				text2
+			}), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+		else
+		{
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15013, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+	}
+
+	// Token: 0x06001179 RID: 4473 RVA: 0x00078794 File Offset: 0x00076994
+	public void OpenFaceTip(int faceid, string suser)
+	{
+		int num = 0;
+		int num2 = 0;
+		bool flag = !(suser == string.Empty);
+		PlayerFaceData playerFaceData = fGameManager.mloadConfig.AllFaceData[faceid];
+		string lang = Language.GetLang(8009, new object[0]);
+		string value = string.Empty;
+		string value2 = string.Empty;
+		string text = string.Empty;
+		string lang2 = Language.GetLang(19006, new object[0]);
+		string value3 = string.Empty;
+		string value4;
+		if (flag)
+		{
+			value4 = playerFaceData.sGiftDesc;
+		}
+		else
+		{
+			value4 = playerFaceData.sOpenDesc;
+		}
+		string[] szUnLock = playerFaceData.szUnLock;
+		string[] szGiftData = playerFaceData.szGiftData;
+		int nGiftTime = playerFaceData.nGiftTime;
+		int nGiftNum = playerFaceData.nGiftNum;
+		int nIsZhekou = playerFaceData.nIsZhekou;
+		if (szGiftData.Length < 2 || szUnLock.Length < 2)
+		{
+			return;
+		}
+		if (int.Parse(szGiftData[0]) == 0)
+		{
+			return;
+		}
+		for (int i = 0; i < szUnLock.Length; i += 2)
+		{
+			if (int.Parse(szUnLock[i]) == 2)
+			{
+				num = int.Parse(szUnLock[i + 1]);
+			}
+			if (int.Parse(szUnLock[i]) == 5)
+			{
+				num2 = int.Parse(szUnLock[i + 1]);
+			}
+		}
+		if (num == 0 && num2 == 0)
+		{
+			return;
+		}
+		if (!flag)
+		{
+			if (num > 0)
+			{
+				value2 = Language.GetLang(7042, new object[0]);
+			}
+			if (num2 > 0)
+			{
+				text = Language.GetLang(7043, new object[0]);
+			}
+		}
+		else
+		{
+			for (int i = 1; i < szGiftData.Length; i++)
+			{
+				if (int.Parse(szGiftData[i]) == 2)
+				{
+					value2 = Language.GetLang(7045, new object[0]);
+				}
+				if (int.Parse(szGiftData[i]) == 5)
+				{
+					text = Language.GetLang(7046, new object[0]);
+				}
+			}
+		}
+		int num3;
+		if (PlayerDataManager.getInstance().playerdet.gameCurrency < num2 || (flag && nGiftTime >= nGiftNum))
+		{
+			num3 = 0;
+		}
+		else
+		{
+			num3 = 1;
+		}
+		if (text != string.Empty && PlayerDataManager.getInstance().playerdet.gameCurrency < num2)
+		{
+			value = Language.GetLang(7027, new object[0]);
+		}
+		if (text != string.Empty && flag)
+		{
+			value3 = Language.GetLang(7051, new object[]
+			{
+				nGiftNum - nGiftTime
+			});
+		}
+		ArrayList value5 = new ArrayList
+		{
+			lang,
+			value4,
+			value,
+			value2,
+			text,
+			lang2,
+			value3,
+			string.Empty,
+			0,
+			nIsZhekou
+		};
+		ArrayList value6 = new ArrayList
+		{
+			0,
+			5,
+			faceid,
+			suser,
+			1,
+			2,
+			num,
+			0
+		};
+		ArrayList value7 = new ArrayList
+		{
+			0,
+			5,
+			faceid,
+			suser,
+			num3,
+			5,
+			num2,
+			0
+		};
+		if (easy_tipCon.inst != null)
+		{
+			this.FaceTipLoadOk("easy_tip", easy_tipCon.inst.gameObject, new ArrayList
+			{
+				value5,
+				value6,
+				value7
+			});
+		}
+		else
+		{
+			fUIManager.GetInstance().ShowWin("easy_tip", NetMsg.UITRANSFROM.PublicUI, new fUIManager.UILoadFinishDelegate(this.FaceTipLoadOk), new ArrayList
+			{
+				value5,
+				value6,
+				value7
+			}, true);
+		}
+	}
+
+	// Token: 0x0600117A RID: 4474 RVA: 0x00078C1C File Offset: 0x00076E1C
+	private void FaceTipLoadOk(string p, GameObject gameObject, object szParam)
+	{
+		if (easy_tipCon.inst != null)
+		{
+			ArrayList arrayList = (ArrayList)(szParam as ArrayList)[0];
+			ArrayList aparam = (ArrayList)(szParam as ArrayList)[1];
+			ArrayList bparam = (ArrayList)(szParam as ArrayList)[2];
+			easy_tipCon.inst.ShowUnlockTip(arrayList[0].ToString(), arrayList[1].ToString(), arrayList[2].ToString(), arrayList[3].ToString(), arrayList[4].ToString(), arrayList[5].ToString(), arrayList[6].ToString(), new easy_tipCon.UnlockADelegate(this.UnlockFaceData), aparam, new easy_tipCon.UnlockBDelegate(this.UnlockFaceData), bparam, arrayList[7].ToString(), (int)arrayList[8], (int)arrayList[9]);
+		}
+	}
+
+	// Token: 0x0600117B RID: 4475 RVA: 0x00078D0C File Offset: 0x00076F0C
+	private void UnlockFaceData(object szParam, bool ischk)
+	{
+		ArrayList arrayList = (ArrayList)szParam;
+		int num = (int)arrayList[2];
+		string value = arrayList[3].ToString();
+		int num2 = (int)arrayList[5];
+		int num3 = (int)arrayList[6];
+		int num4 = (!ischk) ? 0 : 1;
+		if (num2 == 2)
+		{
+			if (ischk)
+			{
+				if (ShopManager.GetInstance().GetHaveItemNum(1027) < 1)
+				{
+					return;
+				}
+				ItemData itemData = fGameManager.mloadConfig.AllItemData[1027];
+				num3 = Mathf.CeilToInt((float)(num3 * itemData.nZhekou) / 100f);
+			}
+			if (PlayerDataManager.getInstance().playerdet.chargeCurrency < num3)
+			{
+				fUIManager.GetInstance().OpenChongZhiUI("chongzhi");
+				return;
+			}
+		}
+		if (string.IsNullOrEmpty(value))
+		{
+			this.SendHeroDataMsgToServer(11002, new ArrayList
+			{
+				num,
+				num2,
+				num4
+			});
+		}
+		else
+		{
+			this.SendHeroDataMsgToServer(11013, new ArrayList
+			{
+				num,
+				num2,
+				value,
+				num4
+			});
+			if (InviteUICon.inst != null)
+			{
+				InviteUICon.inst.ShowUserList();
+			}
+		}
+	}
+
+	// Token: 0x0600117C RID: 4476 RVA: 0x00078E8C File Offset: 0x0007708C
+	private void OnGiftOpenFace(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		string value = Fun.DecodingUTF8(szMsg[1].ToString());
+		TipManager.GetInstance().ShowRewardTip(6, new ArrayList
+		{
+			0,
+			5,
+			num,
+			value
+		}, null, null);
+	}
+
+	// Token: 0x0600117D RID: 4477 RVA: 0x00078EFC File Offset: 0x000770FC
+	private void OnGiftOpenFaceBack(ArrayList szMsg)
+	{
+		string text = string.Empty;
+		string text2 = string.Empty;
+		int num = (int)szMsg[0];
+		if (num != 1)
+		{
+			if (num == -1)
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15015, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+				return;
+			}
+			int key = (int)szMsg[1];
+			text = Fun.DecodingUTF8(szMsg[2].ToString());
+			PlayerFaceData playerFaceData = fGameManager.mloadConfig.AllFaceData[key];
+			text2 = playerFaceData.sFaceName;
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15014, new object[]
+			{
+				text,
+				text2
+			}), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+		else
+		{
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(15013, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+	}
+
+	// Token: 0x0600117E RID: 4478 RVA: 0x00079050 File Offset: 0x00077250
+	private void InitHeroParts(ArrayList szData)
+	{
+		for (int i = 0; i < szData.Count; i += 2)
+		{
+			int key = (int)szData[i];
+			HeroPartsData heroPartsData = fGameManager.mloadConfig.AllHeroPartsData[key];
+			heroPartsData.SetData((ArrayList)szData[i + 1]);
+		}
+	}
+
+	// Token: 0x0600117F RID: 4479 RVA: 0x000790A8 File Offset: 0x000772A8
+	private void HeroPartsLvlUp(ArrayList szData)
+	{
+		int num = (int)szData[0];
+		int addvalue = (int)szData[2];
+		int num2 = (int)szData[3];
+		HeroPartsData heroPartsData = fGameManager.mloadConfig.AllHeroPartsData[num];
+		heroPartsData.SetData((ArrayList)szData[1]);
+		if (HeroWeaponCon.inst != null)
+		{
+			if (num2 > 0)
+			{
+				HeroWeaponCon.inst.ResetLvlUpTab(2);
+			}
+			else
+			{
+				HeroWeaponCon.inst.ResetLvlUpTab(1);
+			}
+			HeroWeaponCon.inst.PlayLvlUpEff(num, addvalue, num2);
+		}
+	}
+
+	// Token: 0x06001180 RID: 4480 RVA: 0x00079140 File Offset: 0x00077340
+	private void HeroPartsOpen(ArrayList szData)
+	{
+		int nindex = (int)szData[0];
+		int key = (int)szData[1];
+		HeroPartsData heroPartsData = fGameManager.mloadConfig.AllHeroPartsData[key];
+		heroPartsData.SetData((ArrayList)szData[2]);
+		if (HeroWeaponCon.inst != null)
+		{
+			HeroWeaponCon.inst.ShowPartsLevelUp(nindex);
+		}
+	}
+
+	// Token: 0x06001181 RID: 4481 RVA: 0x000791A8 File Offset: 0x000773A8
+	private void HeroPartsRemove(ArrayList szData)
+	{
+		int num = (int)szData[0];
+		if (num == 1)
+		{
+			ChatManager.GetInstance().OnSendSystemMsg(Language.GetLang(7094, new object[0]), "ffdd00", "system");
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(7094, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+		}
+	}
+
+	// Token: 0x04000B41 RID: 2881
+	private static HeroDataManager instance;
+
+	// Token: 0x04000B42 RID: 2882
+	public Dictionary<int, OpenHeroData> allOpenHero = new Dictionary<int, OpenHeroData>();
+
+	// Token: 0x04000B43 RID: 2883
+	private List<string> allHeroTpsModel = new List<string>();
+
+	// Token: 0x04000B44 RID: 2884
+	private List<string> allHeroFpsModel = new List<string>();
+
+	// Token: 0x04000B45 RID: 2885
+	private List<string> allHeroWeapon = new List<string>();
+
+	// Token: 0x04000B46 RID: 2886
+	public const int FCM_KICKTIME = 10800;
+
+	// Token: 0x04000B47 RID: 2887
+	public const int FCM_FIRSTTIP = 3600;
+
+	// Token: 0x04000B48 RID: 2888
+	public const int FCM_SECONDTIP = 7200;
+
+	// Token: 0x04000B49 RID: 2889
+	public const int FCM_THRIDTIP = 10500;
+
+	// Token: 0x04000B4A RID: 2890
+	public const int FCM_RESETTIME = 18000;
+
+	// Token: 0x04000B4B RID: 2891
+	public int nFcmOpen;
+
+	// Token: 0x04000B4C RID: 2892
+	public int nIsFcmCheck;
+
+	// Token: 0x04000B4D RID: 2893
+	public string sIDCard;
+
+	// Token: 0x04000B4E RID: 2894
+	public int nOnline;
+
+	// Token: 0x04000B4F RID: 2895
+	public DateTime dOnlTime;
+
+	// Token: 0x04000B50 RID: 2896
+	public int nFcmNum;
+
+	// Token: 0x04000B51 RID: 2897
+	public int nFcmTip;
+
+	// Token: 0x04000B52 RID: 2898
+	private int onlineCount;
+
+	// Token: 0x04000B53 RID: 2899
+	private ArrayList szOldReward = new ArrayList();
+}

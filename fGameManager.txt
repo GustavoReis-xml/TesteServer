@@ -1,0 +1,820 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// Token: 0x02000596 RID: 1430
+public class fGameManager
+{
+	// Token: 0x17000750 RID: 1872
+	// (get) Token: 0x060031B2 RID: 12722 RVA: 0x0001EEF3 File Offset: 0x0001D0F3
+	public static bool Npc_Action_State
+	{
+		get
+		{
+			return fUIManager.GetInstance().GetNowGameState() > 0;
+		}
+	}
+
+	// Token: 0x060031B3 RID: 12723 RVA: 0x0016C5F4 File Offset: 0x0016A7F4
+	public static void SetIsGongwang(ArrayList arr)
+	{
+		fGameManager.m_nIsTopUp = (int)arr[1];
+		ArrayList arrayList = (ArrayList)arr[3];
+		fGameManager.m_nIsCharge = (int)arrayList[0];
+		HeroDataManager.GetInstance().SetIsGongwang();
+		if (MainUICon.inst != null)
+		{
+			MainUICon.inst.OnShowOrHideChargeBtn();
+		}
+	}
+
+	// Token: 0x17000751 RID: 1873
+	// (get) Token: 0x060031B4 RID: 12724 RVA: 0x0001EF08 File Offset: 0x0001D108
+	// (set) Token: 0x060031B5 RID: 12725 RVA: 0x0001EF0F File Offset: 0x0001D10F
+	public static HeroPlayer Heroplayer
+	{
+		get
+		{
+			return fGameManager.m_Heroplayer;
+		}
+		set
+		{
+			fGameManager.m_Heroplayer = value;
+		}
+	}
+
+	// Token: 0x17000752 RID: 1874
+	// (get) Token: 0x060031B6 RID: 12726 RVA: 0x0001EF17 File Offset: 0x0001D117
+	// (set) Token: 0x060031B7 RID: 12727 RVA: 0x0001EF1E File Offset: 0x0001D11E
+	public static HallUser LobbyPlayer
+	{
+		get
+		{
+			return fGameManager.m_LobbyPlayer;
+		}
+		set
+		{
+			fGameManager.m_LobbyPlayer = value;
+		}
+	}
+
+	// Token: 0x17000753 RID: 1875
+	// (get) Token: 0x060031B8 RID: 12728 RVA: 0x0001EF26 File Offset: 0x0001D126
+	// (set) Token: 0x060031B9 RID: 12729 RVA: 0x0001EF2D File Offset: 0x0001D12D
+	public static ChatUser ChatPlayer
+	{
+		get
+		{
+			return fGameManager.m_ChatPlayer;
+		}
+		set
+		{
+			fGameManager.m_ChatPlayer = value;
+		}
+	}
+
+	// Token: 0x060031BA RID: 12730 RVA: 0x0001EF35 File Offset: 0x0001D135
+	public static void SendMsgToServer(int nNetID, ArrayList szNetMsg)
+	{
+		if (fGameManager.m_Heroplayer != null)
+		{
+			fGameManager.m_Heroplayer.SendMessageToServer(nNetID, szNetMsg);
+		}
+		else
+		{
+			Debug.LogError(string.Format("玩家对象不存在！发送消息失败 netid:{0}", nNetID));
+		}
+	}
+
+	// Token: 0x060031BB RID: 12731 RVA: 0x0001EF67 File Offset: 0x0001D167
+	public static void SendMsgToHallServer(int nNetID, ArrayList szNetMsg)
+	{
+		if (fGameManager.m_LobbyPlayer != null)
+		{
+			fGameManager.m_LobbyPlayer.SendMsgToHallServer(nNetID, szNetMsg);
+		}
+		else
+		{
+			Debug.LogError(string.Format("玩家对象不存在！发送消息失败 netid:{0}", nNetID));
+		}
+	}
+
+	// Token: 0x060031BC RID: 12732 RVA: 0x0001EF99 File Offset: 0x0001D199
+	public static void SendMsgToChatServer(int nNetID, ArrayList szNetMsg)
+	{
+		if (fGameManager.m_ChatPlayer != null)
+		{
+			fGameManager.m_ChatPlayer.SendMsgToChatServer(nNetID, szNetMsg);
+		}
+		else
+		{
+			Debug.LogError(string.Format("玩家对象不存在！发送消息失败 netid:{0}", nNetID));
+		}
+	}
+
+	// Token: 0x060031BD RID: 12733 RVA: 0x0001EFCB File Offset: 0x0001D1CB
+	public static fGameManager GetInstance()
+	{
+		if (fGameManager.mInst == null)
+		{
+			fGameManager.mInst = new fGameManager();
+		}
+		return fGameManager.mInst;
+	}
+
+	// Token: 0x060031BE RID: 12734 RVA: 0x0001EFE6 File Offset: 0x0001D1E6
+	public fResourceManager GetResManager()
+	{
+		return fGameManager.mresManager;
+	}
+
+	// Token: 0x060031BF RID: 12735 RVA: 0x0001EFED File Offset: 0x0001D1ED
+	public void SetGameRoot(GameObject root)
+	{
+		fGameManager.mGame = root;
+		this.mGameRoot = root.GetComponent<GameRoot>();
+		fGameManager.getWebParam();
+	}
+
+	// Token: 0x060031C0 RID: 12736 RVA: 0x00003273 File Offset: 0x00001473
+	public UserSocket GetSocket()
+	{
+		return GameRoot.mSocket;
+	}
+
+	// Token: 0x060031C1 RID: 12737 RVA: 0x0001F006 File Offset: 0x0001D206
+	public void SetLoginParam(int nCid, string sGroup, string sPlayerName, int nAutoID, string sIp, int nPort)
+	{
+		this.m_nCid = nCid;
+		this.m_sGroup = sGroup;
+		this.m_sPlayerName = Fun.DecodingUTF8(sPlayerName);
+		this.m_nAutoID = nAutoID;
+		this.m_sIp = sIp;
+		this.m_nPort = nPort;
+	}
+
+	// Token: 0x060031C2 RID: 12738 RVA: 0x0001F03A File Offset: 0x0001D23A
+	public void SetHallParam(int nCid, string sGroup, string sPlayerName, int nAutoID, string sIp, int nPort)
+	{
+		this.m_nHall_Cid = nCid;
+		this.m_sHall_Group = sGroup;
+		this.m_sHall_PlayerName = sPlayerName;
+		this.m_nHall_AutoID = nAutoID;
+		this.m_sHall_Ip = sIp;
+		this.m_nHall_Port = nPort;
+	}
+
+	// Token: 0x060031C3 RID: 12739 RVA: 0x0016C654 File Offset: 0x0016A854
+	public void ConnectToHall()
+	{
+		GameRoot.HallSocket.ConnectServer(this.m_sHall_Ip, this.m_nHall_Port, this.m_sHall_Group, "HallUser", this.m_nHall_Cid.ToString(), this.m_nHall_AutoID.ToString(), this.m_sHall_PlayerName);
+	}
+
+	// Token: 0x060031C4 RID: 12740 RVA: 0x0016C6AC File Offset: 0x0016A8AC
+	public void OnReturnHallOK(int nCid, string sNick, int nAutoID)
+	{
+		fGameManager.bGoToHall = false;
+		GameRoot.inst.audioEar.transform.SetParent(GameRoot.inst.transform, false);
+		fGameManager.GetInstance().CloseLink(2);
+		SceneManager.LoadScene(3);
+		HeroPlayer.isMouseShow = true;
+		User_Data_Handle.Watch_Fight_State = false;
+		PlayerDataManager.getInstance().playercom.m_nIsFristFight = 0;
+		if (Setting_TipsCon.Instance != null && Setting_TipsCon.Instance.visible)
+		{
+			Setting_TipsCon.Instance.Close();
+		}
+		MatchManager.GetInstance().ClearMatchUserData();
+		PlayerDataManager.getInstance().HUserData.m_nRoomUID = 0;
+		fGameManager.GetInstance().InitReturnHall();
+		if (nCid != 0 && !string.IsNullOrEmpty(sNick))
+		{
+			this.mGameRoot.OnDelayCheckTip();
+		}
+		fUIManager.GetInstance().CloseGameUI();
+		fUIManager.GetInstance().InitRoomData();
+		fGameManager.GetInstance().nNowScnID = 0;
+		CReadModel.Instance.isLoaded = false;
+		fUIManager.SetProgreessShow(false);
+		SkyLadderManager.GetInstance().ClearSkyMatchData();
+		DtsBatteManager.GetInstance().ClearDtsMatchData();
+		WarPersonManager.Instance.Closed();
+		QuanManager.GetInstance().ClearDtsQuanData();
+		if (fGameManager.LobbyPlayer != null)
+		{
+			fGameManager.LobbyPlayer.SendMsgToHallServer(1310, new ArrayList
+			{
+				0,
+				new ArrayList()
+			});
+		}
+		PveManager.GetInstance().OnHallOk();
+	}
+
+	// Token: 0x060031C5 RID: 12741 RVA: 0x0016C810 File Offset: 0x0016AA10
+	public void InitReturnHall()
+	{
+		if (FindRoomCon.inst != null)
+		{
+			FindRoomCon.inst.CloseCreateRoom();
+		}
+		ScnMsgManager.GetInstance().OnClearPushMsg();
+		fUIManager.GetInstance().ChangeHallResetUI();
+		FBManager.GetInstance().m_szFbResultData.Clear();
+		fGameManager.m_nPreLoadOff = false;
+		MatchManager.GetInstance().m_nIsMatch = 0;
+		MatchManager.GetInstance().m_nMatchFbType = 0;
+		MatchManager.GetInstance().IsMatchState = 100;
+		TeamManager.GetInstance().InitTeam();
+		if (fGameManager.bFirstLogin)
+		{
+			this.SoundStop();
+		}
+	}
+
+	// Token: 0x060031C6 RID: 12742 RVA: 0x0016C89C File Offset: 0x0016AA9C
+	public void SoundStop()
+	{
+		if (SelectHeroUICon.inst != null && SelectHeroUICon.inst.visible)
+		{
+			return;
+		}
+		if (!fGameManager.m_nPreLoadOff)
+		{
+			fUISoundManager.instance.PlayUISound("music_commen", 1, new fUISoundManager.UISoundStopFun(this.DaTingSound), 10);
+		}
+	}
+
+	// Token: 0x060031C7 RID: 12743 RVA: 0x0001F069 File Offset: 0x0001D269
+	public void DaTingSound()
+	{
+		if (fGameManager.m_nPreLoadOff)
+		{
+			fUISoundManager.instance.StopSound("music_commen", 0);
+		}
+	}
+
+	// Token: 0x060031C8 RID: 12744 RVA: 0x0016C8F4 File Offset: 0x0016AAF4
+	public void ConnectToScn()
+	{
+		GameRoot.SceneSocket.ConnectServer(this.m_sIp, this.m_nPort, this.m_sGroup, "PlayerUser", this.m_nCid.ToString(), this.m_nAutoID.ToString(), Fun.EncodingUTF8(this.m_sPlayerName));
+	}
+
+	// Token: 0x060031C9 RID: 12745 RVA: 0x0001F085 File Offset: 0x0001D285
+	public void SetChatInfo(string sIp, int nPort)
+	{
+		this.m_sChatIp = sIp;
+		this.m_sChatPort = nPort;
+	}
+
+	// Token: 0x060031CA RID: 12746 RVA: 0x0016C950 File Offset: 0x0016AB50
+	public void ConnectToChat()
+	{
+		if (fGameManager.ChatPlayer != null)
+		{
+			return;
+		}
+		GameRoot.ChatSocket.ConnectServer(this.m_sChatIp, this.m_sChatPort, "ChatServer", "ChatUser", this.m_nHall_Cid.ToString(), string.Empty, string.Empty);
+	}
+
+	// Token: 0x060031CB RID: 12747 RVA: 0x0016C9A4 File Offset: 0x0016ABA4
+	public void CloseLink(int nType)
+	{
+		if (nType != 1 && GameRoot.LoginSocket != null)
+		{
+			GameRoot.LoginSocket.breakIt();
+		}
+		if (nType == 2 || GameRoot.HallSocket != null)
+		{
+		}
+		if (nType != 3 && GameRoot.SceneSocket != null)
+		{
+			GameRoot.SceneSocket.breakIt();
+		}
+	}
+
+	// Token: 0x060031CC RID: 12748 RVA: 0x0016CA0C File Offset: 0x0016AC0C
+	public void LoginUser()
+	{
+		UserSocket loginSocket = GameRoot.LoginSocket;
+		loginSocket.m_sIP = WebParam.client_ips;
+		loginSocket.m_nPort = WebParam.client_port;
+		fGameManager.m_nLostReason = 20001;
+		loginSocket.SetIpAndPort();
+		GameRoot.LoginSocket.ConnectServer(loginSocket.m_sIP, loginSocket.m_nPort, "LoginServer", "LoginUser", WebParam.client_account, WebParam.client_password, string.Concat(new string[]
+		{
+			WebParam.client_serverid,
+			"#HS#",
+			SysConfig.g_client,
+			"#",
+			Fun.GetUdId(),
+			"#",
+			Fun.GetMAC0()
+		}));
+	}
+
+	// Token: 0x060031CD RID: 12749 RVA: 0x0001F095 File Offset: 0x0001D295
+	public HeroPlayer getPlayer()
+	{
+		return this.mPlayerObj;
+	}
+
+	// Token: 0x060031CE RID: 12750 RVA: 0x0001F09D File Offset: 0x0001D29D
+	public void setPlayer(HeroPlayer obj)
+	{
+		this.mPlayerObj = obj;
+	}
+
+	// Token: 0x060031CF RID: 12751 RVA: 0x0001F0A6 File Offset: 0x0001D2A6
+	public void OnLoginOK()
+	{
+		fGameManager.mloadConfig.LoadConfigXml();
+	}
+
+	// Token: 0x060031D0 RID: 12752 RVA: 0x0016CAB4 File Offset: 0x0016ACB4
+	public static void ReLoadCfg()
+	{
+		if (fGameManager.mloadConfig == null)
+		{
+			UnityEngine.Object.Destroy(fGameManager.mloadConfig);
+			fGameManager.mloadConfig = null;
+		}
+		GameObject gameObject = fGameManager.mGame.transform.FindChild("_fConfigManager").gameObject;
+		if (gameObject != null)
+		{
+			fGameManager.mloadConfig = gameObject.AddComponent<loadConfig>();
+		}
+	}
+
+	// Token: 0x060031D1 RID: 12753 RVA: 0x0001F0B2 File Offset: 0x0001D2B2
+	public void XMLLoadOK()
+	{
+		this.ConnectToHall();
+	}
+
+	// Token: 0x060031D2 RID: 12754 RVA: 0x0001F0BA File Offset: 0x0001D2BA
+	public void loadScene(string loadname, int ver, int nscnid)
+	{
+		this.mloadName = loadname;
+		this.nNowScnID = nscnid;
+		this.mver = ver;
+		if (this.mloadName == string.Empty)
+		{
+		}
+		SceneManager.LoadScene(1);
+	}
+
+	// Token: 0x060031D3 RID: 12755 RVA: 0x0016CB14 File Offset: 0x0016AD14
+	public void OnUserLost(string type)
+	{
+		string lang = Language.GetLang(2027, new object[0]);
+		if (fGameManager.isFtUser)
+		{
+			lang = fGameManager.sFtUserTip;
+		}
+		this.OnLostTip(true, lang);
+		fGameManager.isClose = true;
+		FunManager.Instance.reSet();
+		GameRoot.inst.SendHttpRequest(1600, new ArrayList());
+		Debug.Log("zlg  用户断线 ~~~~~~~~~~~~~~~~~~~~~~~~~" + type + "~~~~~~~~~~~~~~~~" + DateTime.Now.ToString());
+	}
+
+	// Token: 0x060031D4 RID: 12756 RVA: 0x0001F0EC File Offset: 0x0001D2EC
+	public void OnTimerOver(string sIp, int nPort)
+	{
+		this.OnLostTip(Language.GetLang(1509, new object[0]));
+	}
+
+	// Token: 0x060031D5 RID: 12757 RVA: 0x0016CB98 File Offset: 0x0016AD98
+	public void OnLostTip(string str)
+	{
+		if (easy_tipCon.inst != null)
+		{
+			easy_tipCon.inst.ClearPopTip(true);
+		}
+		TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), str, Language.GetLang(8012, new object[0]), string.Empty, string.Empty, new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+	}
+
+	// Token: 0x060031D6 RID: 12758 RVA: 0x0016CC04 File Offset: 0x0016AE04
+	public void OnLostTip(bool act, string sStr)
+	{
+		if (fGameManager.isGameClose)
+		{
+			return;
+		}
+		if (act)
+		{
+			if (easy_tipCon.inst != null)
+			{
+				easy_tipCon.inst.ClearPopTip(true);
+			}
+			GameRoot.LoginSocket.cancelRelink();
+			if (fGameManager.isFtUser)
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), fGameManager.sFtUserTip, Language.GetLang(8012, new object[0]), string.Empty, Language.GetLang(22002, new object[0]), new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+			}
+			else
+			{
+				TipManager.GetInstance().ShowRelinkTip(Language.GetLang(8009, new object[0]), sStr, 19012, 30, Language.GetLang(19013, new object[0]), new TipManager.TipOKDelegate(this.OnClickYesBtn), string.Empty, new TipManager.TipCancelDelegate(this.OnCLickNoBtn), string.Empty);
+			}
+		}
+		else
+		{
+			TipManager.GetInstance().HideTextTip();
+		}
+	}
+
+	// Token: 0x060031D7 RID: 12759 RVA: 0x0001F104 File Offset: 0x0001D304
+	private void OnClickYesBtn(object szParam)
+	{
+		GameRoot.LoginSocket.relink();
+	}
+
+	// Token: 0x060031D8 RID: 12760 RVA: 0x0000AD9E File Offset: 0x00008F9E
+	private void OnCLickNoBtn(object szParam)
+	{
+		Application.Quit();
+	}
+
+	// Token: 0x060031D9 RID: 12761 RVA: 0x0016CD0C File Offset: 0x0016AF0C
+	public static void getWebParam()
+	{
+		if (fGameManager.mWebLogin == null)
+		{
+			GameObject gameObject = new GameObject("_fWebLogin");
+			gameObject.transform.parent = fGameManager.mGame.transform;
+			gameObject.AddComponent<HackLogMemo>();
+			fGameManager.mWebLogin = gameObject.AddComponent<WebParam>();
+			fGameManager.mWebLogin.getWebParam();
+		}
+		if (fGameManager.mloadConfig == null)
+		{
+			fGameManager.mloadConfig = new GameObject("_fConfigManager")
+			{
+				transform = 
+				{
+					parent = fGameManager.mGame.transform
+				}
+			}.AddComponent<loadConfig>();
+		}
+	}
+
+	// Token: 0x060031DA RID: 12762 RVA: 0x0001F110 File Offset: 0x0001D310
+	private static void DontDestroyOnLoad(GameObject so)
+	{
+		UnityEngine.Object.DontDestroyOnLoad(so);
+	}
+
+	// Token: 0x060031DB RID: 12763 RVA: 0x0000227A File Offset: 0x0000047A
+	public void SetUserLoadStep_log(string str)
+	{
+	}
+
+	// Token: 0x060031DC RID: 12764 RVA: 0x000C0578 File Offset: 0x000BE778
+	public void StarMatch()
+	{
+		fGameManager.SendMsgToHallServer(80001, new ArrayList
+		{
+			80002,
+			1,
+			Fun.EncodingUTF8(PlayerDataManager.getInstance().HUserData.m_sName)
+		});
+	}
+
+	// Token: 0x060031DD RID: 12765 RVA: 0x0016CDA0 File Offset: 0x0016AFA0
+	public void EscMatch()
+	{
+		fGameManager.SendMsgToHallServer(80001, new ArrayList
+		{
+			80003,
+			MatchManager.GetInstance().m_nIsMatch,
+			Fun.EncodingUTF8(PlayerDataManager.getInstance().HUserData.m_sName),
+			1
+		});
+	}
+
+	// Token: 0x060031DE RID: 12766 RVA: 0x0016CE10 File Offset: 0x0016B010
+	public void Start_Npc_All_Action(int _Net_ID)
+	{
+		NetObj netObj = GameRoot.SceneSocket.unFsorket.GetNetObj(_Net_ID);
+		if (netObj.netobject_type != 2)
+		{
+			return;
+		}
+		Npc_Entity entity = (Npc_Entity)netObj;
+		this.Start_Npc_All_Action(entity);
+	}
+
+	// Token: 0x060031DF RID: 12767 RVA: 0x0016CE50 File Offset: 0x0016B050
+	public void Start_Npc_All_Action(Npc_Entity _Entity)
+	{
+		Npc_Controller npc_Controller = (Npc_Controller)_Entity.Controller_Component;
+		npc_Controller.Start_All_Action();
+	}
+
+	// Token: 0x060031E0 RID: 12768 RVA: 0x0016CE74 File Offset: 0x0016B074
+	public void Stop_Npc_All_Action(int _Net_ID)
+	{
+		NetObj netObj = GameRoot.SceneSocket.unFsorket.GetNetObj(_Net_ID);
+		if (netObj.netobject_type != 2)
+		{
+			return;
+		}
+		Npc_Entity entity = (Npc_Entity)netObj;
+		this.Stop_Npc_All_Action(entity);
+	}
+
+	// Token: 0x060031E1 RID: 12769 RVA: 0x0016CEB4 File Offset: 0x0016B0B4
+	public void Stop_Npc_All_Action(Npc_Entity _Entity)
+	{
+		Npc_Controller npc_Controller = (Npc_Controller)_Entity.Controller_Component;
+		npc_Controller.Stop_All_Action();
+	}
+
+	// Token: 0x060031E2 RID: 12770 RVA: 0x0016CED8 File Offset: 0x0016B0D8
+	public void Message_Handle(int _Net_ID, ArrayList szMsg)
+	{
+		if (_Net_ID != 1)
+		{
+			fGameManager.isClose = true;
+		}
+		switch (_Net_ID)
+		{
+		case 1000:
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(1510, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			break;
+		case 1001:
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(1511, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			break;
+		case 1002:
+		{
+			ArrayList arrayList = (ArrayList)szMsg[7];
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(22000, new object[]
+			{
+				arrayList[1].ToString(),
+				Fun.DecodingUTF8(arrayList[2].ToString())
+			}), Language.GetLang(8012, new object[0]), string.Empty, Language.GetLang(22002, new object[0]), new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+			break;
+		}
+		case 1003:
+		{
+			fGameManager.isFtUser = true;
+			ArrayList arrayList = (ArrayList)szMsg[7];
+			string text = Language.GetLang(46075, new object[0]);
+			if ((int)arrayList[3] < 59999940)
+			{
+				text = DateTime.Parse(arrayList[2].ToString()).AddSeconds((double)((int)arrayList[3])).ToString("yyyy-MM-dd hh:mm:ss");
+			}
+			fGameManager.sFtUserTip = Language.GetLang(22001, new object[]
+			{
+				text,
+				Fun.DecodingUTF8(arrayList[1].ToString())
+			});
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(22001, new object[]
+			{
+				text,
+				Fun.DecodingUTF8(arrayList[1].ToString())
+			}), Language.GetLang(8012, new object[0]), string.Empty, Language.GetLang(22002, new object[0]), new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+			break;
+		}
+		case 1004:
+		case 1005:
+		{
+			ArrayList arrayList = (ArrayList)szMsg[7];
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(22003, new object[]
+			{
+				Fun.DecodingUTF8(arrayList[2].ToString())
+			}), Language.GetLang(8012, new object[0]), string.Empty, Language.GetLang(22002, new object[0]), new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+			break;
+		}
+		default:
+			if (_Net_ID != 1014)
+			{
+				if (_Net_ID == 1015)
+				{
+					TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(1513, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+				}
+			}
+			else
+			{
+				TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(1512, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, new TipManager.TipOKDelegate(this.OnCLickNoBtn), null, null, null);
+			}
+			break;
+		}
+	}
+
+	// Token: 0x060031E3 RID: 12771 RVA: 0x0016D2A8 File Offset: 0x0016B4A8
+	public static void OpenQQUrl(string operate, string param, string sysname)
+	{
+		if (Application.platform == RuntimePlatform.WindowsEditor || WebParam.client_company == "qq")
+		{
+			if (fGameManager.mTencentPlatform == null)
+			{
+				GameObject gameObject = new GameObject("_TencentPlatform");
+				gameObject.transform.parent = fGameManager.mGame.transform;
+				fGameManager.DontDestroyOnLoad(gameObject);
+				fGameManager.mTencentPlatform = gameObject.AddComponent<TencentPlatform>();
+			}
+			fGameManager.mTencentPlatform.OpenQQUrl(operate, param, sysname);
+		}
+	}
+
+	// Token: 0x060031E4 RID: 12772 RVA: 0x0001F118 File Offset: 0x0001D318
+	public void SendPlayerReportMsg(ArrayList arr)
+	{
+		if (fGameManager.Heroplayer != null)
+		{
+			fGameManager.Heroplayer.SendMessageToServer(6001, arr);
+		}
+		else
+		{
+			fGameManager.SendMsgToHallServer(6001, arr);
+		}
+	}
+
+	// Token: 0x060031E5 RID: 12773 RVA: 0x0000227A File Offset: 0x0000047A
+	public void OnFengHaoToServer()
+	{
+	}
+
+	// Token: 0x04002897 RID: 10391
+	public static GameObject allBaozhaFather;
+
+	// Token: 0x04002898 RID: 10392
+	public static GameObject allBulletFather;
+
+	// Token: 0x04002899 RID: 10393
+	public static GameObject allSoundFather;
+
+	// Token: 0x0400289A RID: 10394
+	public static GameObject allPaintFather;
+
+	// Token: 0x0400289B RID: 10395
+	public static fResourceManager mresManager;
+
+	// Token: 0x0400289C RID: 10396
+	public static fGameManager mInst;
+
+	// Token: 0x0400289D RID: 10397
+	public GameRoot mGameRoot;
+
+	// Token: 0x0400289E RID: 10398
+	public static GameObject mGame;
+
+	// Token: 0x0400289F RID: 10399
+	public HeroPlayer mPlayerObj;
+
+	// Token: 0x040028A0 RID: 10400
+	public static int m_nIsLoad;
+
+	// Token: 0x040028A1 RID: 10401
+	public static string sAssName = string.Empty;
+
+	// Token: 0x040028A2 RID: 10402
+	public static string m_nJoinGame = "未进入游戏";
+
+	// Token: 0x040028A3 RID: 10403
+	public static bool m_nPreLoadOff = true;
+
+	// Token: 0x040028A4 RID: 10404
+	public static int m_nIsTopUp = 1;
+
+	// Token: 0x040028A5 RID: 10405
+	public static int m_nIsCharge;
+
+	// Token: 0x040028A6 RID: 10406
+	public static bool bFirstLogin = false;
+
+	// Token: 0x040028A7 RID: 10407
+	public static bool IsJoinGame = false;
+
+	// Token: 0x040028A8 RID: 10408
+	public static int m_nUserType = 0;
+
+	// Token: 0x040028A9 RID: 10409
+	public static int m_nLostReason = 0;
+
+	// Token: 0x040028AA RID: 10410
+	public static bool IsSingle = false;
+
+	// Token: 0x040028AB RID: 10411
+	public static bool IsHadLearn = false;
+
+	// Token: 0x040028AC RID: 10412
+	public static bool IsNeedShowPiPeiYinDao = false;
+
+	// Token: 0x040028AD RID: 10413
+	public static bool IsPreDownOK = false;
+
+	// Token: 0x040028AE RID: 10414
+	public static bool IsModelDownOK = false;
+
+	// Token: 0x040028AF RID: 10415
+	public static bool bGoToHall = false;
+
+	// Token: 0x040028B0 RID: 10416
+	public static bool isGameClose = false;
+
+	// Token: 0x040028B1 RID: 10417
+	public static int m_nJoinState = 1;
+
+	// Token: 0x040028B2 RID: 10418
+	public static bool isClose = false;
+
+	// Token: 0x040028B3 RID: 10419
+	public static int m_nCloseState = 0;
+
+	// Token: 0x040028B4 RID: 10420
+	public static float nJoinFbTime = Time.realtimeSinceStartup;
+
+	// Token: 0x040028B5 RID: 10421
+	public static float m_nLoadScnTime = 0f;
+
+	// Token: 0x040028B6 RID: 10422
+	public static float m_nLoadCarTime = 0f;
+
+	// Token: 0x040028B7 RID: 10423
+	public static float m_nCreateModelTime = 0f;
+
+	// Token: 0x040028B8 RID: 10424
+	public static bool isFtUser = false;
+
+	// Token: 0x040028B9 RID: 10425
+	public static string sFtUserTip = string.Empty;
+
+	// Token: 0x040028BA RID: 10426
+	private static TencentPlatform mTencentPlatform;
+
+	// Token: 0x040028BB RID: 10427
+	public static GameObject GLostTip;
+
+	// Token: 0x040028BC RID: 10428
+	public string mloadName;
+
+	// Token: 0x040028BD RID: 10429
+	public int nNowScnID;
+
+	// Token: 0x040028BE RID: 10430
+	public int mver;
+
+	// Token: 0x040028BF RID: 10431
+	public string mPreLoadMap;
+
+	// Token: 0x040028C0 RID: 10432
+	private static HeroPlayer m_Heroplayer;
+
+	// Token: 0x040028C1 RID: 10433
+	private static HallUser m_LobbyPlayer;
+
+	// Token: 0x040028C2 RID: 10434
+	private static ChatUser m_ChatPlayer;
+
+	// Token: 0x040028C3 RID: 10435
+	public static loadConfig mloadConfig;
+
+	// Token: 0x040028C4 RID: 10436
+	public static WebParam mWebLogin;
+
+	// Token: 0x040028C5 RID: 10437
+	private string m_sHall_Group;
+
+	// Token: 0x040028C6 RID: 10438
+	private string m_sHall_PlayerName;
+
+	// Token: 0x040028C7 RID: 10439
+	private int m_nHall_AutoID;
+
+	// Token: 0x040028C8 RID: 10440
+	private string m_sHall_Ip;
+
+	// Token: 0x040028C9 RID: 10441
+	private int m_nHall_Port;
+
+	// Token: 0x040028CA RID: 10442
+	private int m_nHall_Cid;
+
+	// Token: 0x040028CB RID: 10443
+	private string m_sGroup;
+
+	// Token: 0x040028CC RID: 10444
+	private string m_sPlayerName;
+
+	// Token: 0x040028CD RID: 10445
+	private int m_nAutoID;
+
+	// Token: 0x040028CE RID: 10446
+	private string m_sIp;
+
+	// Token: 0x040028CF RID: 10447
+	private int m_nPort;
+
+	// Token: 0x040028D0 RID: 10448
+	private int m_nCid;
+
+	// Token: 0x040028D1 RID: 10449
+	private string m_sChatIp;
+
+	// Token: 0x040028D2 RID: 10450
+	private int m_sChatPort;
+}

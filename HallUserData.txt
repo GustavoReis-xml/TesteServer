@@ -1,0 +1,449 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+// Token: 0x0200064F RID: 1615
+public class HallUserData
+{
+	// Token: 0x06003676 RID: 13942 RVA: 0x000212F9 File Offset: 0x0001F4F9
+	public static HallUserData getInstance()
+	{
+		if (HallUserData.instance == null)
+		{
+			HallUserData.instance = new HallUserData();
+		}
+		return HallUserData.instance;
+	}
+
+	// Token: 0x06003677 RID: 13943 RVA: 0x001915E4 File Offset: 0x0018F7E4
+	public void InitHUserBase(ArrayList szBase)
+	{
+		this.m_nCid = (int)szBase[0];
+		this.m_sName = Fun.DecodingUTF8(szBase[1].ToString());
+		this.m_nSex = (int)szBase[2];
+		if ((int)szBase[3] != 0)
+		{
+			this.m_nFace = (int)szBase[3];
+		}
+		this.m_nNational = (int)szBase[4];
+		this.m_nProfession = (int)szBase[5];
+		this.m_nLevel = (int)szBase[6];
+		this.m_nExp = (int)szBase[7];
+		this.m_nGM = (int)szBase[8];
+		this.m_nPunNum = (int)szBase[23];
+		this.m_nPunNumBak = this.m_nPunNum;
+		this.m_szReadUpMsgID = (ArrayList)szBase[24];
+		this.m_nChangeName = (int)szBase[25];
+		this.m_dRegDate = DateTime.Parse(szBase[14].ToString());
+	}
+
+	// Token: 0x06003678 RID: 13944 RVA: 0x00191708 File Offset: 0x0018F908
+	public void InitFriendData(ArrayList szFriend, ArrayList szLately, ArrayList szFriendmsg)
+	{
+		for (int i = 0; i < szFriend.Count; i += 2)
+		{
+			if (!string.IsNullOrEmpty(szFriend[i].ToString()))
+			{
+				szFriend[i] = Fun.DecodingUTF8(szFriend[i].ToString());
+				ArrayList arrayList = (ArrayList)szFriend[i + 1];
+				arrayList[1] = Fun.DecodingUTF8(arrayList[1].ToString());
+			}
+		}
+		this.m_szFriendData = szFriend;
+		for (int i = 0; i < szLately.Count; i += 2)
+		{
+			if (!string.IsNullOrEmpty(szLately[i].ToString()))
+			{
+				szLately[i] = Fun.DecodingUTF8(szLately[i].ToString());
+				ArrayList arrayList = (ArrayList)szLately[i + 1];
+				arrayList[1] = Fun.DecodingUTF8(arrayList[1].ToString());
+			}
+		}
+		this.m_szFriendLately = szLately;
+		for (int i = 0; i < szFriendmsg.Count; i += 2)
+		{
+			if (!string.IsNullOrEmpty(szFriendmsg[i].ToString()))
+			{
+				ArrayList arrayList = (ArrayList)szFriendmsg[i + 1];
+				arrayList[1] = Fun.DecodingUTF8(arrayList[1].ToString());
+			}
+		}
+		this.m_szFriendUnMsg = szFriendmsg;
+		if (MainUICon.inst != null)
+		{
+			MainUICon.inst.UpdateUnMsgNum();
+		}
+	}
+
+	// Token: 0x06003679 RID: 13945 RVA: 0x00191880 File Offset: 0x0018FA80
+	public bool OnIsFriend(string sName)
+	{
+		int num = this.m_szFriendData.IndexOf(sName);
+		return num != -1;
+	}
+
+	// Token: 0x0600367A RID: 13946 RVA: 0x001918A8 File Offset: 0x0018FAA8
+	public void UserUpExp(int nExp, int nLevel, int nPunnum)
+	{
+		if (this.m_nLevel < 5 && nLevel >= 5)
+		{
+			GameRoot.mPreLoadManager.StartPreLoad();
+		}
+		if (this.m_nLevel < PveManager.GetInstance().m_nOpenLv && nLevel >= PveManager.GetInstance().m_nOpenLv)
+		{
+			PveManager.GetInstance().OnSetMaoXianBtnState();
+		}
+		this.m_nLevel = nLevel;
+		this.m_nExp = nExp;
+		this.m_nPunNumBak = this.m_nPunNum;
+		this.m_nPunNum = nPunnum;
+		if (MainUICon.inst != null)
+		{
+			MainUICon.inst.SetPunUI();
+			MainUICon.inst.SetLzAwardState();
+			MainUICon.inst.SetQQAwardState();
+			MainUICon.inst.UpdateLv();
+		}
+		if (MatchModelCon.inst != null)
+		{
+			MatchModelCon.inst.SetLvShow();
+		}
+	}
+
+	// Token: 0x0600367B RID: 13947 RVA: 0x00191974 File Offset: 0x0018FB74
+	public void InitShopData(ArrayList arr)
+	{
+		this.UpdateShopItem((ArrayList)arr[0]);
+		this.UpdateItemBuff((ArrayList)arr[1]);
+		this.UpdateItem((ArrayList)arr[2]);
+		ShopManager.GetInstance().InitLiBaoNum();
+		if (MainUICon.inst != null)
+		{
+			MainUICon.inst.CreateBuffIco();
+			MainUICon.inst.ShowLiBaoNum(ShopManager.GetInstance().nLiBaoNum);
+		}
+	}
+
+	// Token: 0x0600367C RID: 13948 RVA: 0x00021314 File Offset: 0x0001F514
+	public void UpdateShopItem(ArrayList arr)
+	{
+		this.m_szShopItemData = arr;
+	}
+
+	// Token: 0x0600367D RID: 13949 RVA: 0x0002131D File Offset: 0x0001F51D
+	public void UpdateItem(ArrayList arr)
+	{
+		this.m_szItemData = arr;
+	}
+
+	// Token: 0x0600367E RID: 13950 RVA: 0x00021326 File Offset: 0x0001F526
+	public void UpdateItemBuff(ArrayList arr)
+	{
+		this.m_szShopItemBuff = arr;
+		ShopManager.GetInstance().BuffItemData();
+	}
+
+	// Token: 0x0600367F RID: 13951 RVA: 0x001919F0 File Offset: 0x0018FBF0
+	public void InitTaskData(ArrayList arr)
+	{
+		TaskManager.GetInstance().taskdata.InitTaskData((ArrayList)arr[0], arr[1].ToString());
+		this.m_nEnergy = (int)arr[3];
+		PveManager.GetInstance().SetPveDataByFbType(9, (ArrayList)arr[4]);
+		PveManager.GetInstance().StrengthenData.InitData((ArrayList)arr[5]);
+		PveManager.GetInstance().SetPveDataByFbType(12, (ArrayList)arr[6]);
+		TaskManager.GetInstance().taskdata.InitChapterData((ArrayList)arr[7]);
+	}
+
+	// Token: 0x06003680 RID: 13952 RVA: 0x00021339 File Offset: 0x0001F539
+	public void SetRoomID(int roomuid)
+	{
+		this.m_nRoomUID = roomuid;
+	}
+
+	// Token: 0x06003681 RID: 13953 RVA: 0x00021342 File Offset: 0x0001F542
+	public void SetCareerData(ArrayList arr)
+	{
+		this.m_szUserCareerData = (ArrayList)arr[0];
+		this.m_szHeroCareerData = (ArrayList)arr[1];
+		this.m_szHeroCareerHighData = (ArrayList)arr[2];
+	}
+
+	// Token: 0x06003682 RID: 13954 RVA: 0x00191A9C File Offset: 0x0018FC9C
+	public void HallToWebMsg(int netid, ArrayList szMsg)
+	{
+		if (netid == 4009)
+		{
+			ArrayList arrayList = (ArrayList)szMsg[0];
+			TipManager.GetInstance().ShowComTipMsg(arrayList[1].ToString().Replace("&lt;", "<").Replace("&gt;", ">"), arrayList[3].ToString().Replace("&lt;", "<").Replace("&gt;", ">").Replace("\\\\n", "\n"), Language.GetLang(25007, new object[0]), string.Empty, new TipManager.TipOKDelegate(this.ClickGetWebReward), (int)arrayList[0], null, null, string.Empty, false, null, 3, string.Empty, string.Empty, string.Empty);
+		}
+	}
+
+	// Token: 0x06003683 RID: 13955 RVA: 0x00191B84 File Offset: 0x0018FD84
+	private void ClickGetWebReward(object szParam)
+	{
+		if (fGameManager.LobbyPlayer != null)
+		{
+			fGameManager.LobbyPlayer.SendMsgToHallServer(1308, new ArrayList
+			{
+				4009,
+				new ArrayList
+				{
+					(int)szParam,
+					0
+				}
+			});
+		}
+	}
+
+	// Token: 0x06003684 RID: 13956 RVA: 0x0000227A File Offset: 0x0000047A
+	private void InitGameOverData(ArrayList szGameOverData)
+	{
+	}
+
+	// Token: 0x06003685 RID: 13957 RVA: 0x00191BF0 File Offset: 0x0018FDF0
+	public void OnGmActionMsg(int netId, ArrayList szMsg)
+	{
+		if (netId != 8201)
+		{
+			if (netId != 8203)
+			{
+				if (netId == 8204)
+				{
+					if (GMUICon.inst != null && GMUICon.inst.visible)
+					{
+						GMUICon.inst.SetSkyMatchNum((ArrayList)szMsg[0], (ArrayList)szMsg[1]);
+					}
+				}
+			}
+			else if (GMUICon.inst != null && GMUICon.inst.visible)
+			{
+				if ((int)szMsg[0] == 2)
+				{
+					GMUICon.inst.SetPlayerNumTxt((int)szMsg[0], szMsg, -1);
+				}
+				else
+				{
+					GMUICon.inst.SetPlayerNumTxt((int)szMsg[0], szMsg, (int)szMsg[1]);
+				}
+			}
+		}
+		else if (GMUICon.inst != null && GMUICon.inst.visible)
+		{
+			GMUICon.inst.setPlayerPos(szMsg);
+		}
+	}
+
+	// Token: 0x06003686 RID: 13958 RVA: 0x00191D10 File Offset: 0x0018FF10
+	public void InitUpMsg(ArrayList szMsg)
+	{
+		int num = (int)szMsg[0];
+		this.m_szNewUpMsg = (ArrayList)szMsg[1];
+		if (this.m_szNewUpMsg.Count == 0)
+		{
+			return;
+		}
+		if (num == 1)
+		{
+			int num2 = (int)this.m_szNewUpMsg[0];
+			if (this.m_szReadUpMsgID.IndexOf(num2) >= 0)
+			{
+				return;
+			}
+			string text = this.m_szNewUpMsg[3].ToString();
+			if (text == string.Empty)
+			{
+				return;
+			}
+			text = string.Format("{0} 00:00:01", text);
+			int num3 = Mathf.Abs(Fun.GetEndCDTime(text));
+			if (num3 / 3600 > 168)
+			{
+				return;
+			}
+		}
+	}
+
+	// Token: 0x06003687 RID: 13959 RVA: 0x00191DCC File Offset: 0x0018FFCC
+	public void OnChangeNickBack(ArrayList szMsg)
+	{
+		if ((int)szMsg[0] == 1)
+		{
+			this.m_sName = Fun.DecodingUTF8(szMsg[1].ToString());
+			this.m_nChangeName = (int)szMsg[2];
+			if (MainUICon.inst != null && MainUICon.inst.visible)
+			{
+				MainUICon.inst.SetPlayerInfo();
+			}
+			fUIManager.GetInstance().SetWinActive("CreateRoleUI", false);
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(46073, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, new TipManager.TipOKDelegate(this.OnClickExit), null, null, null);
+		}
+		else if (CreateRoleUICon.inst != null && CreateRoleUICon.inst.visible)
+		{
+			CreateRoleUICon.inst.ShowTipMsg(new ArrayList
+			{
+				1016,
+				new ArrayList
+				{
+					0,
+					0,
+					0,
+					szMsg[1].ToString()
+				}
+			});
+		}
+	}
+
+	// Token: 0x06003688 RID: 13960 RVA: 0x0002137A File Offset: 0x0001F57A
+	public void OnResetChangeNick(ArrayList szMsg)
+	{
+		this.m_nChangeName = (int)szMsg[0];
+		if (MainUICon.inst != null && MainUICon.inst.visible)
+		{
+			MainUICon.inst.SetPlayerInfo();
+		}
+	}
+
+	// Token: 0x06003689 RID: 13961 RVA: 0x00191F30 File Offset: 0x00190130
+	private void OnClickExit(object szParam)
+	{
+		if (fGameManager.LobbyPlayer != null)
+		{
+			fGameManager.LobbyPlayer.SendMsgToHallServer(20002, new ArrayList
+			{
+				2,
+				0
+			});
+		}
+		if (fGameManager.Heroplayer != null)
+		{
+			fGameManager.Heroplayer.SendMessageToServer(20002, new ArrayList
+			{
+				2,
+				0
+			});
+		}
+		Application.Quit();
+	}
+
+	// Token: 0x0600368A RID: 13962 RVA: 0x000213B7 File Offset: 0x0001F5B7
+	public void InitDtsData(ArrayList arr)
+	{
+		if (arr.Count < 1)
+		{
+			return;
+		}
+		this.m_sDtsDayTime = arr[0].ToString();
+		this.m_nDtsFristGold = (int)arr[4];
+	}
+
+	// Token: 0x0600368B RID: 13963 RVA: 0x000213EA File Offset: 0x0001F5EA
+	public void InitCommonData(ArrayList arr)
+	{
+		PveManager.GetInstance().StrengthenData.SetGeneData((ArrayList)arr[14]);
+	}
+
+	// Token: 0x04002F89 RID: 12169
+	private static HallUserData instance;
+
+	// Token: 0x04002F8A RID: 12170
+	public int autoid;
+
+	// Token: 0x04002F8B RID: 12171
+	public int m_nCid;
+
+	// Token: 0x04002F8C RID: 12172
+	public string m_sName;
+
+	// Token: 0x04002F8D RID: 12173
+	public int m_nSex;
+
+	// Token: 0x04002F8E RID: 12174
+	public int m_nFace;
+
+	// Token: 0x04002F8F RID: 12175
+	public int m_nUsePaint;
+
+	// Token: 0x04002F90 RID: 12176
+	public int m_nNational;
+
+	// Token: 0x04002F91 RID: 12177
+	public int m_nProfession;
+
+	// Token: 0x04002F92 RID: 12178
+	public int m_nLevel;
+
+	// Token: 0x04002F93 RID: 12179
+	public int m_nExp;
+
+	// Token: 0x04002F94 RID: 12180
+	public int m_nGM;
+
+	// Token: 0x04002F95 RID: 12181
+	public int m_nChangeName;
+
+	// Token: 0x04002F96 RID: 12182
+	public int m_nRoomUID;
+
+	// Token: 0x04002F97 RID: 12183
+	public int m_nTeamID;
+
+	// Token: 0x04002F98 RID: 12184
+	public int m_nPunNum = -1;
+
+	// Token: 0x04002F99 RID: 12185
+	public int m_nPunNumBak;
+
+	// Token: 0x04002F9A RID: 12186
+	public ArrayList m_szFriendData = new ArrayList();
+
+	// Token: 0x04002F9B RID: 12187
+	public ArrayList m_szFriendLately = new ArrayList();
+
+	// Token: 0x04002F9C RID: 12188
+	public ArrayList m_szFriendUnMsg = new ArrayList();
+
+	// Token: 0x04002F9D RID: 12189
+	public ArrayList m_szTeamUser = new ArrayList();
+
+	// Token: 0x04002F9E RID: 12190
+	public ArrayList m_szShopItemData = new ArrayList();
+
+	// Token: 0x04002F9F RID: 12191
+	public ArrayList m_szItemData = new ArrayList();
+
+	// Token: 0x04002FA0 RID: 12192
+	public ArrayList m_szShopItemBuff = new ArrayList();
+
+	// Token: 0x04002FA1 RID: 12193
+	public ArrayList m_szUserCareerData = new ArrayList();
+
+	// Token: 0x04002FA2 RID: 12194
+	public ArrayList m_szHeroCareerData = new ArrayList();
+
+	// Token: 0x04002FA3 RID: 12195
+	public ArrayList m_szHeroCareerHighData = new ArrayList();
+
+	// Token: 0x04002FA4 RID: 12196
+	public ArrayList m_szWebReward = new ArrayList();
+
+	// Token: 0x04002FA5 RID: 12197
+	public string m_sOnLoginDate = string.Empty;
+
+	// Token: 0x04002FA6 RID: 12198
+	public ArrayList m_szReadUpMsgID = new ArrayList();
+
+	// Token: 0x04002FA7 RID: 12199
+	public ArrayList m_szNewUpMsg = new ArrayList();
+
+	// Token: 0x04002FA8 RID: 12200
+	public int m_nEnergy;
+
+	// Token: 0x04002FA9 RID: 12201
+	public DateTime m_dRegDate;
+
+	// Token: 0x04002FAA RID: 12202
+	public string m_sDtsDayTime = string.Empty;
+
+	// Token: 0x04002FAB RID: 12203
+	public int m_nDtsFristGold;
+}

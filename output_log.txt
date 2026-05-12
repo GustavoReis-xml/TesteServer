@@ -1,0 +1,129 @@
+Initialize engine version: 5.5.4f1 (8ffd0efd98b1)
+GfxDevice: creating device client; threaded=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: AMD Radeon RX 580 2048SP (ID=0x6fdf)
+    Vendor:   ATI
+    VRAM:     3072 MB
+    Driver:   31.0.21923.11000
+Begin MonoManager ReloadAssembly
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\I18N.dll (this message is harmless)
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\I18N.West.dll (this message is harmless)
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\Assembly-CSharp-firstpass.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\Assembly-CSharp-firstpass.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\Assembly-CSharp.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\Assembly-CSharp.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\Assembly-UnityScript.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\Assembly-UnityScript.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.UI.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.UI.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.Networking.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.Networking.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.PlaymodeTestsRunner.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\UnityEngine.PlaymodeTestsRunner.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\I18N.CJK.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\I18N.CJK.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\I18N.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\I18N.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\I18N.West.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\I18N.West.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\DOTween.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\DOTween.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\DOTween43.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\DOTween43.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\DOTween46.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\DOTween46.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\DOTween50.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\DOTween50.dll into Unity Child Domain
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\Debuger.dll (this message is harmless)
+Loading C:\trig2\GAME\TRIG_Data\Managed\Debuger.dll into Unity Child Domain
+- Completed reload, in  0.046 seconds
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\System.Core.dll (this message is harmless)
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\System.dll (this message is harmless)
+OnLevelWasLoaded was found on DOTweenComponent
+This message has been deprecated and will be removed in a later version of Unity.
+Add a delegate to SceneManager.sceneLoaded instead to get notifications after scene loading has completed
+ 
+(Filename:  Line: 383)
+
+Platform assembly: C:\trig2\GAME\TRIG_Data\Managed\System.Xml.dll (this message is harmless)
+<RI> Initializing input.
+<RI> Input initialized.
+desktop: 1920x1080 180Hz; virtual: 1920x1080 at 0,0
+<RI> Initialized touch support.
+UnloadTime: 0.960900 ms
+电脑自从上次启动，系统已经运行了0天10小时10分3秒。
+Setting up 3 worker threads for Enlighten.
+  Thread -> id: 3850 -> priority: 1 
+  Thread -> id: 1f30 -> priority: 1 
+  Thread -> id: d50 -> priority: 1 
+Fallback handler could not load library C:/trig2/GAME/TRIG_Data/Mono/libc
+Fallback handler could not load library C:/trig2/GAME/TRIG_Data/Mono/.\libc
+Fallback handler could not load library C:/trig2/GAME/TRIG_Data/Mono/libc
+linkOk
+OnLoginOK-Admin,1
+预下载资源完成
+linkOk
+OnSocketError: errorcode = 10053.msg = ReceiveSorket:Uma conexão estabelecida foi anulada pelo software no computador host.
+#  at System.Net.Sockets.Socket.Receive (System.Byte[] buffer) [0x00000] in <filename unknown>:0 
+  at BaseSocket.ReceiveSorket () [0x00000] in <filename unknown>:0 .closed = True.sockettype = 1.5/11/2026 10:56:01 PM
+读取到了宝石数据
+读取到了系统设置
+CallObjFun Error:SendMsgToHallClient------>Exception has been thrown by the target of an invocation.
+System.InvalidCastException: Cannot cast from source type to destination type.
+  at ActivityManager.UpdateActData (System.Collections.ArrayList szMsg) [0x00000] in <filename unknown>:0 
+  at ActivityManager.OnActivityMsg (System.Collections.ArrayList szNetMsg) [0x00000] in <filename unknown>:0 
+  at HallUser.SendMsgToHallClient (Int32 nNetID, System.Collections.ArrayList szMsg) [0x00000] in <filename unknown>:0 
+  at (wrapper managed-to-native) System.Reflection.MonoMethod:InternalInvoke (object,object[],System.Exception&)
+  at System.Reflection.MonoMethod.Invoke (System.Object obj, BindingFlags invokeAttr, System.Reflection.Binder binder, System.Object[] parameters, System.Globalization.CultureInfo culture) [0x00000] in <filename unknown>:0 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/generated/common/runtime/DebugBindings.gen.cpp Line: 51)
+
+starting www download: http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds?v=111
+redownload:---36613531,http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,m_nDownCount=1
+redownload:---36613531,skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,progress=0
+starting www download: http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds?v=111
+redownload:---36614343,http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,m_nDownCount=2
+CallObjFun Error:SendMsgToHallClient------>Exception has been thrown by the target of an invocation.
+System.Collections.Generic.KeyNotFoundException: The given key was not present in the dictionary.
+  at System.Collections.Generic.Dictionary`2[System.Int32,HeroData].get_Item (Int32 key) [0x00000] in <filename unknown>:0 
+  at TipMsgData.GetRewardTitle () [0x00000] in <filename unknown>:0 
+  at TipMsgData.GetTitle () [0x00000] in <filename unknown>:0 
+  at TipManager.ComTipLoadOk (System.String sUI, UnityEngine.GameObject UIObj, System.Object szParam) [0x00000] in <filename unknown>:0 
+  at TipManager.OnCheckTip () [0x00000] in <filename unknown>:0 
+  at TipManager.ShowRewardTip (Int32 ntype, System.Collections.ArrayList szinfo, .TipOKDelegate okfunc, System.Object okparam) [0x00000] in <filename unknown>:0 
+  at HeroDataManager.HeroUnLockOpen (System.Collections.ArrayList szMsg) [0x00000] in <filename unknown>:0 
+  at HeroDataManager.OnHeroDataMsg (System.Collections.ArrayList szNetMsg) [0x00000] in <filename unknown>:0 
+  at HallUser.SendMsgToHallClient (Int32 nNetID, System.Collections.ArrayList szMsg) [0x00000] in <filename unknown>:0 
+  at (wrapper managed-to-native) System.Reflection.MonoMethod:InternalInvoke (object,object[],System.Exception&)
+  at System.Reflection.MonoMethod.Invoke (System.Object obj, BindingFlags invokeAttr, System.Reflection.Binder binder, System.Object[] parameters, System.Globalization.CultureInfo culture) [0x00000] in <filename unknown>:0 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/generated/common/runtime/DebugBindings.gen.cpp Line: 51)
+
+redownload:---36614343,skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,progress=0
+starting www download: http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds?v=111
+redownload:---36625343,http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,m_nDownCount=3
+redownload:---36625343,skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,progress=0
+starting www download: http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds?v=111
+redownload:---36636343,http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,m_nDownCount=4
+NullReferenceException: Object reference not set to an instance of an object
+  at GuildUICon.Awake () [0x00000] in <filename unknown>:0 
+UnityEngine.GameObject:Internal_AddComponentWithType(Type)
+UnityEngine.GameObject:AddComponent(Type)
+fUIManager:LoadUIOK(WWW, Object)
+<downloadNew>c__Iterator1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+(Filename:  Line: -1)
+
+redownload:---36636343,skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,progress=0
+starting www download: http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds?v=111
+redownload:---36647343,http://127.0.0.1/res/1.1.1/StreamingAssets/SoundRes/skillvoice_houyi_Ultimateblue_bx.sds,403 Forbidden,m_nDownCount=5
+userscoket--onapplicationquit--timelimit--65.81992
+userscoket--onapplicationquit--timelimit--65.81992
+userscoket--onapplicationquit--timelimit--65.81992
+userscoket--onapplicationquit--timelimit--65.81992
+gameroot111//0//1
+gameroot--onapplicationquit--timelimit--65.81992

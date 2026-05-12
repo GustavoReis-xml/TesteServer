@@ -1,0 +1,592 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+// Token: 0x020005BC RID: 1468
+public class HallUser : NetObj
+{
+	// Token: 0x06003350 RID: 13136 RVA: 0x0017A5AC File Offset: 0x001787AC
+	public HallUser()
+	{
+		fGameManager.GetInstance().CloseLink(2);
+		PlayerDataManager.getInstance();
+		fGameManager.LobbyPlayer = this;
+		fGameManager.m_nUserType = 0;
+		fGameManager.IsSingle = false;
+		fUIManager.IsMapOK = false;
+		fUIManager.GetInstance().ShowMainUIBackGround();
+		this.ShowMainUI();
+		if (ChatUICon.inst == null)
+		{
+			fUIManager.GetInstance().ShowWin("ChatUI", NetMsg.UITRANSFROM.PublicUI, new fUIManager.UILoadFinishDelegate(this.loadchatuiok), null, true);
+		}
+		this.openBroadCastUI();
+		GameRoot.inst.SendHttpRequest(1604, new ArrayList());
+		if (fGameManager.Heroplayer != null)
+		{
+			fGameManager.Heroplayer.OnNetDestroy();
+		}
+		fGameManager.m_nJoinState = 17;
+		GameRoot.inst.SendHttpRequest(1607, new ArrayList());
+		VoiceGameCon.Inst.UnInit();
+		VoiceGameCon.Inst.InitVoice();
+		GameRoot.inst.OnDelayCheckTip();
+	}
+
+	// Token: 0x06003351 RID: 13137 RVA: 0x0001F98E File Offset: 0x0001DB8E
+	public override void OnNetDestroy()
+	{
+		fGameManager.LobbyPlayer = null;
+		base.OnNetDestroy();
+	}
+
+	// Token: 0x06003352 RID: 13138 RVA: 0x0001F5E7 File Offset: 0x0001D7E7
+	private void loadchatuiok(string sUI, GameObject ob, object szParam)
+	{
+		ChatManager.GetInstance().OnInitUserChat();
+	}
+
+	// Token: 0x06003353 RID: 13139 RVA: 0x0001F99C File Offset: 0x0001DB9C
+	private void openBroadCastUI()
+	{
+		if (BroadCastMSGCon.inst == null)
+		{
+			fUIManager.GetInstance().ShowWin("BroadCastMSG", NetMsg.UITRANSFROM.PublicUI, null, null, true);
+		}
+		else
+		{
+			BroadCastMSGCon.inst.Open();
+		}
+	}
+
+	// Token: 0x06003354 RID: 13140 RVA: 0x0001F9D0 File Offset: 0x0001DBD0
+	public void ShowMainUI()
+	{
+		if (MainUICon.inst == null)
+		{
+			fUIManager.GetInstance().ShowWin("MainUI", NetMsg.UITRANSFROM.LobbyUI, new fUIManager.UILoadFinishDelegate(this.loaduiok), null, true);
+		}
+	}
+
+	// Token: 0x06003355 RID: 13141 RVA: 0x0017A690 File Offset: 0x00178890
+	private void loaduiok(string sUI, GameObject ob, object szParam)
+	{
+		fUIManager.SetProgreessShow(false);
+		fGameManager.m_nPreLoadOff = false;
+		fGameManager.IsJoinGame = false;
+		GameRoot.mPreLoadManager.InitPreLoad();
+		fUIManager.GetInstance().ProgressChange(false, "LoadingGamePlayer", 1f, 1f);
+		if (TeamManager.GetInstance().szAddTeamInfo.Count > 0)
+		{
+			fUIManager.GetInstance().CallJoinTeam();
+		}
+		if (GameRoot.inst.Setting.Video_Class.Graphics_Equipment_Describe == string.Empty)
+		{
+			GameRoot.inst.Setting.Video_Class.Graphics_Equipment_Describe = SystemInfo.graphicsDeviceName;
+			GameRoot.inst.Setting.Video_Class.Use_Auto_Data();
+		}
+		else
+		{
+			GameRoot.inst.Setting.Video_Class.Use_Data();
+		}
+		GameRoot.inst.Setting.Use_Video_Setting();
+		GameRoot.inst.Setting_FPS.Current_Display_Efficiency_FPS = GameRoot.inst.Setting.Video_Class.Display_Efficiency_FPS;
+		GameRoot.inst.Setting_FPS.Current_Display_Efficiency_Ping = GameRoot.inst.Setting.Video_Class.Display_Efficiency_Ping;
+		GameRoot.inst.Setting_FPS.Load_State = true;
+		Application.targetFrameRate = GameRoot.inst.Setting.Video_Class.Frame_Limit;
+		if (PlayerDataManager.getInstance().HUserData.m_nPunNum != -1)
+		{
+			MainUICon.inst.SetPunUI();
+		}
+	}
+
+	// Token: 0x06003356 RID: 13142 RVA: 0x0017A7F8 File Offset: 0x001789F8
+	public void SendMsgToHallServer(int nNetID, ArrayList szMsg)
+	{
+		if (this.Load_Data_State)
+		{
+			this.TosFun("SendMsgToHallServer", new object[]
+			{
+				nNetID,
+				szMsg
+			});
+		}
+		else
+		{
+			Debug.LogError(string.Format("玩家数据未加载完，发送消息失败 netid:{0}", nNetID));
+		}
+	}
+
+	// Token: 0x06003357 RID: 13143 RVA: 0x0017A848 File Offset: 0x00178A48
+	public void SendMsgToHallClient(int nNetID, ArrayList szMsg)
+	{
+		switch (nNetID)
+		{
+		case 1301:
+			fGameManager.SetIsGongwang((ArrayList)szMsg[7]);
+			PlayerDataManager.getInstance().HUserData.InitHUserBase((ArrayList)szMsg[0]);
+			PlayerDataManager.getInstance().HUserData.InitCommonData((ArrayList)szMsg[15]);
+			PlayerDataManager.getInstance().playerdet.SetMoneyData((ArrayList)szMsg[1]);
+			PlayerDataManager.getInstance().HUserData.InitShopData((ArrayList)szMsg[6]);
+			PlayerDataManager.getInstance().HUserData.InitTaskData((ArrayList)szMsg[8]);
+			Prerogative_Data.Instance = PlayerDataManager.getInstance().playerCommon.Prerogative_Class;
+			Prerogative_Data.Instance.Initialize_Data((ArrayList)szMsg[9]);
+			SkyLadderManager.GetInstance().InitSkyLadderMatch((ArrayList)szMsg[16]);
+			if (MainUICon.inst != null && MainUICon.inst.visible)
+			{
+				MainUICon.inst.SetPlayerInfo();
+			}
+			TeamManager.GetInstance().InitTeam();
+			if (PlayerDataManager.getInstance().playerCommon.Gem_Data_Class == null)
+			{
+				return;
+			}
+			Gem_Data.Instance.Initialize_Data((ArrayList)szMsg[13]);
+			if (MainUICon.inst != null)
+			{
+				MainUICon.inst.SetPunUI();
+			}
+			Fun.Log("读取到了宝石数据", null);
+			this.Load_Data_State = true;
+			HeroDataManager.GetInstance().GetPlayerOldReward();
+			break;
+		case 1302:
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(1302, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, null, null, null, null);
+			break;
+		default:
+			switch (nNetID)
+			{
+			case 3020102:
+				Gem_Data.Instance.Update_Package_Data(szMsg);
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Display_Package();
+				}
+				break;
+			default:
+				switch (nNetID)
+				{
+				case 3001:
+					ChatManager.GetInstance().OnRadio(szMsg);
+					break;
+				case 3002:
+					PlayerDataManager.getInstance().HUserData.InitUpMsg(szMsg);
+					break;
+				default:
+					if (nNetID != 3450)
+					{
+						if (nNetID != 3451)
+						{
+							if (nNetID != 10096)
+							{
+								if (nNetID != 10097)
+								{
+									if (nNetID != 1006)
+									{
+										if (nNetID != 1205)
+										{
+											if (nNetID != 1601)
+											{
+												if (nNetID != 3310)
+												{
+													if (nNetID != 3400)
+													{
+														if (nNetID != 4002)
+														{
+															if (nNetID != 4013)
+															{
+																if (nNetID != 10025)
+																{
+																	if (nNetID != 11006)
+																	{
+																		if (nNetID != 16100)
+																		{
+																			if (nNetID != 16200)
+																			{
+																				if (nNetID != 17000)
+																				{
+																					if (nNetID != 19500)
+																					{
+																						if (nNetID != 20013)
+																						{
+																							if (nNetID != 20058)
+																							{
+																								if (nNetID != 21002)
+																								{
+																									if (nNetID != 41111)
+																									{
+																										if (nNetID != 60000)
+																										{
+																											if (nNetID != 60100)
+																											{
+																												if (nNetID != 60118)
+																												{
+																													if (nNetID != 70000)
+																													{
+																														if (nNetID != 71000)
+																														{
+																															if (nNetID != 80001)
+																															{
+																																if (nNetID != 91000)
+																																{
+																																	if (nNetID != 100001)
+																																	{
+																																		if (nNetID != 3010001)
+																																		{
+																																			if (nNetID != 3010014)
+																																			{
+																																				Debug.LogError("SendMsgToHallClient 消息ID没有找到." + nNetID);
+																																			}
+																																			else
+																																			{
+																																				Fun.Log("保存成功了", null);
+																																			}
+																																		}
+																																		else
+																																		{
+																																			GameRoot.inst.Setting.Set_Data(string.Concat(new string[]
+																																			{
+																																				szMsg[0].ToString(),
+																																				"&",
+																																				szMsg[1].ToString(),
+																																				"&",
+																																				szMsg[2].ToString(),
+																																				"&",
+																																				szMsg[3].ToString(),
+																																				"&",
+																																				szMsg[4].ToString()
+																																			}));
+																																			Fun.Log("读取到了系统设置", null);
+																																			if (!fGameManager.bFirstLogin)
+																																			{
+																																				fUISoundManager.instance.PlayUISound("zhujiemian_beijingyinyue", 0, new fUISoundManager.UISoundStopFun(fGameManager.GetInstance().SoundStop), 10);
+																																				fGameManager.bFirstLogin = true;
+																																			}
+																																			else
+																																			{
+																																				fGameManager.GetInstance().SoundStop();
+																																			}
+																																			if (MainUICon.inst != null && MainUICon.inst.visible)
+																																			{
+																																				MainUICon.inst.SetSoundBtn();
+																																			}
+																																		}
+																																	}
+																																	else
+																																	{
+																																		PlayerDataManager.getInstance().HUserData.SetCareerData(szMsg);
+																																		if (MainUICon.inst != null)
+																																		{
+																																			MainUICon.inst.OnOpenCareerUI();
+																																		}
+																																	}
+																																}
+																																else
+																																{
+																																	GuildManager.GetInstance().GuildServerMsgToClient((int)szMsg[0], (ArrayList)szMsg[1]);
+																																}
+																															}
+																															else
+																															{
+																																MatchManager.GetInstance().OnMatchMsg(szMsg);
+																															}
+																														}
+																														else
+																														{
+																															TaskManager.GetInstance().OnServerMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+																														}
+																													}
+																													else
+																													{
+																														ShopManager.GetInstance().ShopServerMsgToClient((int)szMsg[0], (ArrayList)szMsg[1]);
+																													}
+																												}
+																												else
+																												{
+																													PlayerDataManager.getInstance().HUserData.InitFriendData((ArrayList)szMsg[0], (ArrayList)szMsg[1], (ArrayList)szMsg[2]);
+																												}
+																											}
+																											else
+																											{
+																												FriendManager.GetInstance().OnFriendMsg(szMsg);
+																											}
+																										}
+																										else
+																										{
+																											TeamManager.GetInstance().OnTeamMsg(szMsg);
+																										}
+																									}
+																									else
+																									{
+																										Debug.Log("Hall Client:" + (string)szMsg[0] + "  Server:" + (string)szMsg[1]);
+																									}
+																								}
+																								else
+																								{
+																									PlayerDataManager.getInstance().HUserData.UserUpExp((int)szMsg[2], (int)szMsg[3], (int)szMsg[4]);
+																								}
+																							}
+																							else
+																							{
+																								FunManager.Instance.SetServerTime((string)szMsg[0], (int)szMsg[1]);
+																							}
+																						}
+																						else
+																						{
+																							RoomManage.GetInstance().OnRoomMsg(szMsg);
+																						}
+																					}
+																					else
+																					{
+																						PveManager.GetInstance().OnPve_NetMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+																					}
+																				}
+																				else
+																				{
+																					RankManager.GetInstance().OnRankMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+																				}
+																			}
+																			else
+																			{
+																				SkyLadderManager.GetInstance().OnSkyLadderMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+																			}
+																		}
+																		else
+																		{
+																			ActivityManager.GetInstance().OnActivityMsg(szMsg);
+																		}
+																	}
+																	else
+																	{
+																		HeroDataManager.GetInstance().GetPlayerOldRewardBack(szMsg);
+																	}
+																}
+																else
+																{
+																	PlayerDataManager.getInstance().playerdet.SetMoneyData((ArrayList)szMsg[1]);
+																}
+															}
+															else
+															{
+																fGameManager.isFtUser = true;
+																fGameManager.sFtUserTip = Language.GetLang(22003, new object[]
+																{
+																	Fun.DecodingUTF8(szMsg[1].ToString())
+																});
+																fGameManager.GetInstance().OnUserLost("SVR_WEB_UDIDMAC");
+															}
+														}
+														else
+														{
+															fGameManager.isFtUser = true;
+															string text = Language.GetLang(46075, new object[0]);
+															if ((int)szMsg[3] < 59999940)
+															{
+																text = DateTime.Parse(szMsg[2].ToString()).AddSeconds((double)((int)szMsg[3])).ToString("yyyy-MM-dd hh:mm:ss");
+															}
+															fGameManager.sFtUserTip = Language.GetLang(22001, new object[]
+															{
+																text,
+																Fun.DecodingUTF8(szMsg[4].ToString())
+															});
+															fGameManager.GetInstance().OnUserLost("SVR_WEB_FTUSER");
+														}
+													}
+													else
+													{
+														MailManager.GetInstance().MailServerMsgToClient((int)szMsg[0], (ArrayList)szMsg[1]);
+													}
+												}
+												else
+												{
+													PlayerDataManager.getInstance().HUserData.SetRoomID((int)szMsg[0]);
+													ChatManager.GetInstance().OnInitUserChat();
+												}
+											}
+											else
+											{
+												GameRoot.inst.SendHttpRequest(1601, szMsg);
+											}
+										}
+										else
+										{
+											ArrayList arrayList;
+											if (szMsg.Count == 7)
+											{
+												arrayList = (ArrayList)szMsg[3];
+												int nIsFinder = (int)szMsg[6];
+												int nLevel = (int)szMsg[4];
+												fUIManager.GetInstance().OnFindOtherUserNo((int)arrayList[0], (ArrayList)arrayList[1], nIsFinder, Fun.DecodingUTF8(szMsg[2].ToString()), nLevel);
+												return;
+											}
+											arrayList = (ArrayList)szMsg[3];
+											fUIManager.GetInstance().OnFindOtherUserOk((int)arrayList[0], (ArrayList)arrayList[1]);
+										}
+									}
+									else if ((int)szMsg[0] != 7 || fGameManager.m_nUserType != 1)
+									{
+										ChatManager.GetInstance().Chat_Server_To_ClientNetMsg((int)szMsg[0], szMsg);
+									}
+								}
+								else
+								{
+									PlayerDataManager.getInstance().HUserData.OnResetChangeNick(szMsg);
+								}
+							}
+							else
+							{
+								PlayerDataManager.getInstance().HUserData.OnChangeNickBack(szMsg);
+							}
+						}
+						else
+						{
+							PlayerDataManager.getInstance().playerCommon.InItQQGiftData(szMsg);
+							this.Initialize_Reward_Data(szMsg);
+							if (MainUICon.inst != null && MainUICon.inst.visible)
+							{
+								MainUICon.inst.SetLzAwardState();
+								MainUICon.inst.SetQQAwardState();
+							}
+						}
+					}
+					else
+					{
+						PlayerDataManager.getInstance().playerCommon.InItQQGiftData(szMsg);
+						this.Initialize_Reward_Data(szMsg);
+						if (MainUICon.inst != null && MainUICon.inst.visible)
+						{
+							MainUICon.inst.SetLzAwardState();
+							MainUICon.inst.SetQQAwardState();
+						}
+					}
+					break;
+				case 3004:
+					ChatManager.GetInstance().OnCloseServerRadio(szMsg);
+					break;
+				}
+				break;
+			case 3020104:
+				Gem_Data.Instance.Update_Package_Data(szMsg);
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Display_Package();
+				}
+				break;
+			case 3020106:
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Sell_Result(int.Parse(szMsg[0].ToString()), (ArrayList)szMsg[1], int.Parse(szMsg[2].ToString()));
+				}
+				break;
+			case 3020108:
+				Gem_Data.Instance.Update_Equip_Data(szMsg[1].ToString());
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Equip_Result(int.Parse(szMsg[0].ToString()), int.Parse(szMsg[2].ToString()), int.Parse(szMsg[3].ToString()));
+				}
+				break;
+			case 3020110:
+				if (Fun.Convert_Int(szMsg[0].ToString()) > 0)
+				{
+					Gem_Data.Instance.Update_Equip_Data(szMsg[1].ToString());
+				}
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Equip_Result(int.Parse(szMsg[0].ToString()), int.Parse(szMsg[2].ToString()), int.Parse(szMsg[3].ToString()));
+				}
+				break;
+			case 3020112:
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Synthetic_Result(int.Parse(szMsg[0].ToString()), int.Parse(szMsg[1].ToString()));
+				}
+				break;
+			case 3020114:
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Refresh_Synthetic(szMsg);
+				}
+				break;
+			case 3020116:
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Batch_Synthetic_Result(int.Parse(szMsg[0].ToString()), int.Parse(szMsg[1].ToString()), int.Parse(szMsg[2].ToString()), int.Parse(szMsg[3].ToString()));
+				}
+				break;
+			case 3020117:
+				Gem_Data.Instance.Update_Have_New_Data(szMsg[0].ToString());
+				break;
+			case 3020119:
+				if (Gem_UICon.Instance != null && Gem_UICon.Instance.visible)
+				{
+					Gem_UICon.Instance.View_Component.Refresh_Synthetic_Success_Rate(szMsg);
+				}
+				break;
+			}
+			break;
+		case 1304:
+			fGameManager.GetInstance().SetLoginParam((int)szMsg[0], szMsg[4].ToString(), szMsg[1].ToString(), (int)szMsg[5], szMsg[2].ToString(), (int)szMsg[3]);
+			fGameManager.GetInstance().ConnectToScn();
+			MatchManager.GetInstance().entertrainorlearntime = Time.time;
+			break;
+		case 1306:
+			HeroDataManager.GetInstance().OnHeroDataMsg(szMsg);
+			break;
+		case 1307:
+			HeroDataManager.GetInstance().OnFcmDataMsg(szMsg);
+			break;
+		case 1308:
+			PlayerDataManager.getInstance().HUserData.HallToWebMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+			break;
+		case 1309:
+			PlayerDataManager.getInstance().HUserData.m_sOnLoginDate = (string)szMsg[1];
+			break;
+		case 1310:
+			PlayerDataManager.getInstance().HUserData.OnGmActionMsg((int)szMsg[0], (ArrayList)szMsg[1]);
+			break;
+		case 1313:
+			this.OnShowLearnMsg((int)szMsg[0]);
+			break;
+		case 1314:
+			WenJuanManager.GetInstance().WenJuanServerMsgToClient((int)szMsg[0], (ArrayList)szMsg[1]);
+			break;
+		case 1315:
+			LiBaoManager.GetInstance().LiBaoServerMsgToClient((int)szMsg[0], (ArrayList)szMsg[1]);
+			break;
+		case 1318:
+			fGameManager.isGameClose = true;
+			TipManager.GetInstance().ShowComTipMsg(Language.GetLang(8009, new object[0]), Language.GetLang(2030, new object[0]), Language.GetLang(8012, new object[0]), string.Empty, string.Empty, new TipManager.TipOKDelegate(this.OnCLickQuit), null, null, null);
+			break;
+		case 1319:
+			PlayerDataManager.getInstance().HUserData.InitDtsData(szMsg);
+			break;
+		}
+	}
+
+	// Token: 0x06003358 RID: 13144 RVA: 0x0001FA00 File Offset: 0x0001DC00
+	private void OnShowLearnMsg(int nHadLearn)
+	{
+		if (nHadLearn == 1)
+		{
+			fGameManager.IsHadLearn = true;
+			return;
+		}
+		fUIManager.GetInstance().ShowJiaoXueWin(1);
+	}
+
+	// Token: 0x06003359 RID: 13145 RVA: 0x0001FA1B File Offset: 0x0001DC1B
+	private void Initialize_Reward_Data(ArrayList szNetMsg)
+	{
+		Prerogative_Data.Instance = PlayerDataManager.getInstance().playerCommon.Prerogative_Class;
+		Prerogative_Data.Instance.Initialize_Reward_Data(szNetMsg);
+	}
+
+	// Token: 0x0600335A RID: 13146 RVA: 0x0000AD9E File Offset: 0x00008F9E
+	private void OnCLickQuit(object szParam)
+	{
+		Application.Quit();
+	}
+
+	// Token: 0x04002CC2 RID: 11458
+	public bool Load_Data_State;
+}
